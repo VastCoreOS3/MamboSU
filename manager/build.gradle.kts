@@ -36,21 +36,24 @@ val androidCompileNdkVersion by extra(libs.versions.ndk.get())
 val androidCmakeVersion by extra("4.1.0+")
 val androidSourceCompatibility = JavaVersion.VERSION_21
 val androidTargetCompatibility = JavaVersion.VERSION_21
-val managerVersionCode by extra(getVersionCode())
-val managerVersionName by extra(getVersionName())
+// 版本号可自定义：优先使用 gradle.properties / -P 传入，留空则退回 git 信息
+val customVersionCode = (findProperty("VERSION_CODE") as String?)?.trim()?.toIntOrNull()
+val customVersionName = (findProperty("VERSION_NAME") as String?)?.trim().orEmpty()
+val managerVersionCode by extra(customVersionCode ?: getVersionCode())
+val managerVersionName by extra(customVersionName.ifEmpty { getVersionName() })
 
 extra["androidCompileNdkVersion"] = androidCompileNdkVersion
 extra["androidBuildToolsVersion"] = androidBuildToolsVersion
 
-fun getGitCommitCount(): Int {
-    val process = Runtime.getRuntime().exec(arrayOf("git", "rev-list", "--count", "HEAD"))
-    return process.inputStream.bufferedReader().use { it.readText().trim().toInt() }
-}
+fun runGitCommand(vararg args: String): String? = runCatching {
+    val process = Runtime.getRuntime().exec(arrayOf("git") + args)
+    val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+    if (process.waitFor() == 0 && output.isNotEmpty()) output else null
+}.getOrNull()
 
-fun getGitDescribe(): String {
-    val process = Runtime.getRuntime().exec(arrayOf("git", "describe", "--tags", "--always"))
-    return process.inputStream.bufferedReader().use { it.readText().trim() }
-}
+fun getGitCommitCount(): Int = runGitCommand("rev-list", "--count", "HEAD")?.toIntOrNull() ?: 0
+
+fun getGitDescribe(): String = runGitCommand("describe", "--tags", "--always") ?: "custom"
 
 fun getVersionCode(): Int {
     val commitCount = getGitCommitCount()
