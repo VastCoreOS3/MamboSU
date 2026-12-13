@@ -1,4 +1,3 @@
-A based-on [`Backslashxx/KernelSU`](https://github.com/backslashxx/KernelSU)
 
 ## Integration
 ```sh
