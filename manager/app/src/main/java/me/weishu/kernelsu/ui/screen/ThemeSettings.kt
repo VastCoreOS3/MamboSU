@@ -47,7 +47,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Brightness1
 import androidx.compose.material.icons.filled.Brightness3
 import androidx.compose.material.icons.filled.Brightness4
@@ -114,9 +113,7 @@ import me.weishu.kernelsu.ui.theme.ColorMode
 import me.weishu.kernelsu.ui.theme.ThemeController
 import me.weishu.kernelsu.ui.util.clearHeaderImage
 import me.weishu.kernelsu.ui.util.getHeaderImage
-import me.weishu.kernelsu.ui.util.getLayoutStyle
 import me.weishu.kernelsu.ui.util.saveHeaderImage
-import me.weishu.kernelsu.ui.util.setLayoutStyle
 
 private val keyColorOptions = listOf(
     Color(0xFF1A73E8).toArgb(),
@@ -249,7 +246,6 @@ fun ThemeSettingsScreen(resultNavigator: ResultBackNavigator<Boolean>) {
     var currentKeyColor by remember { mutableIntStateOf(appSettings.keyColor) }
     var dpiScale by remember { mutableFloatStateOf(prefs.getFloat("app_dpi_scale", 1.0f)) }
     var enableFloatingNav by rememberSaveable { mutableStateOf(prefs.getBoolean("enable_floating_navbar", false)) }
-    var useClassicLayout by remember { mutableStateOf(context.getLayoutStyle()) }
 
     Scaffold(
         topBar = {
@@ -282,7 +278,6 @@ fun ThemeSettingsScreen(resultNavigator: ResultBackNavigator<Boolean>) {
                 isDark = isDark,
                 hasCustomHeader = hasCustomHeader,
                 enableFloatingNav = enableFloatingNav,
-                useClassicLayout = useClassicLayout,
                 dpiScale = dpiScale
             )
 
@@ -477,48 +472,6 @@ fun ThemeSettingsScreen(resultNavigator: ResultBackNavigator<Boolean>) {
                 }
             )
 
-            SettingsGroupCard(title = stringResource(R.string.card_layout_title)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-                ) {
-
-                    val layoutOptions = listOf(true, false) // True = Classic, False = Modern
-
-                    layoutOptions.forEachIndexed { index, isClassic ->
-                        ToggleButton(
-                            checked = useClassicLayout == isClassic,
-                            onCheckedChange = { checked ->
-                                if (!checked) return@ToggleButton
-                                useClassicLayout = isClassic
-                                context.setLayoutStyle(isClassic)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .semantics { role = Role.RadioButton },
-                            shapes = when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                layoutOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            }
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (isClassic) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.ViewColumn,
-                                    contentDescription = null
-                                )
-                                Text(
-                                    text = if (isClassic) stringResource(R.string.layout_classic) else stringResource(R.string.layout_modern)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             var hideHomeSupport by rememberSaveable {
                 mutableStateOf(prefs.getBoolean("hide_home_support", false))
             }
@@ -568,7 +521,6 @@ private fun ThemePreviewCard(
     isDark: Boolean,
     hasCustomHeader: Boolean,
     enableFloatingNav: Boolean,
-    useClassicLayout: Boolean,
     dpiScale: Float
 ) {
     val context = LocalContext.current
@@ -633,73 +585,29 @@ private fun ThemePreviewCard(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (useClassicLayout) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Surface(
-                                        color = colorScheme.secondaryContainer,
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.fillMaxWidth().height(72.dp)
-                                    ) {
-                                        Box(modifier = Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.BottomStart) {
-                                            Surface(color = colorScheme.primary, shape = RoundedCornerShape(4.dp), modifier = Modifier.width(36.dp).height(8.dp)) {}
-                                        }
-                                    }
-                                    Surface(
-                                        color = colorScheme.surfaceVariant,
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.fillMaxWidth().height(56.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxSize().padding(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Box(modifier = Modifier.size(24.dp).background(colorScheme.primaryContainer, CircleShape))
-                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Surface(color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f), shape = RoundedCornerShape(2.dp), modifier = Modifier.width(48.dp).height(6.dp)) {}
-                                                Surface(color = colorScheme.onSurfaceVariant.copy(alpha = 0.4f), shape = RoundedCornerShape(2.dp), modifier = Modifier.width(32.dp).height(4.dp)) {}
-                                            }
-                                        }
-                                    }
+                            Surface(
+                                color = colorScheme.secondaryContainer,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().height(72.dp)
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.BottomStart) {
+                                    Surface(color = colorScheme.primary, shape = RoundedCornerShape(4.dp), modifier = Modifier.width(36.dp).height(8.dp)) {}
                                 }
-                            } else {
+                            }
+                            Surface(
+                                color = colorScheme.surfaceVariant,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().height(56.dp)
+                            ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().height(72.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Surface(
-                                        color = colorScheme.secondaryContainer,
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.weight(0.6f).fillMaxHeight()
-                                    ) {
-                                        Box(modifier = Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.BottomStart) {
-                                            Surface(color = colorScheme.primary, shape = RoundedCornerShape(4.dp), modifier = Modifier.width(36.dp).height(8.dp)) {}
-                                        }
-                                    }
-                                    Column(
-                                        modifier = Modifier.weight(0.4f).fillMaxHeight(),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Surface(color = colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {}
-                                        Surface(color = colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {}
-                                    }
-                                }
-                                
-                                Surface(
-                                    color = colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier.fillMaxWidth().height(56.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxSize().padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Box(modifier = Modifier.size(24.dp).background(colorScheme.primaryContainer, CircleShape))
-                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Surface(color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f), shape = RoundedCornerShape(2.dp), modifier = Modifier.width(48.dp).height(6.dp)) {}
-                                            Surface(color = colorScheme.onSurfaceVariant.copy(alpha = 0.4f), shape = RoundedCornerShape(2.dp), modifier = Modifier.width(32.dp).height(4.dp)) {}
-                                        }
+                                    Box(modifier = Modifier.size(24.dp).background(colorScheme.primaryContainer, CircleShape))
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Surface(color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f), shape = RoundedCornerShape(2.dp), modifier = Modifier.width(48.dp).height(6.dp)) {}
+                                        Surface(color = colorScheme.onSurfaceVariant.copy(alpha = 0.4f), shape = RoundedCornerShape(2.dp), modifier = Modifier.width(32.dp).height(4.dp)) {}
                                     }
                                 }
                             }

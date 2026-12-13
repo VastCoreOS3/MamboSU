@@ -191,9 +191,6 @@
     <string name="floating_nav_summary">Gaya kapsul melayang ala Material 3 Expressive</string>
     <string name="floating_nav_gesture_title">Gestur Navigasi Melayang</string>
     <string name="floating_nav_gesture_summary">Aktifkan gestur geser pada bilah navigasi melayang</string>
-    <string name="card_layout_title">Tata Letak Kartu</string>
-    <string name="layout_classic">Klasik</string>
-    <string name="layout_modern">Modern</string>
     <string name="home_cards_title">Kartu Beranda</string>
     <string name="hide_home_support_title">Sembunyikan \"Dukung Kami\"</string>
     <string name="hide_home_support_summary">Sembunyikan kartu donasi di halaman beranda</string>

@@ -107,7 +107,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.navigationBars
@@ -129,7 +128,6 @@ import me.weishu.kernelsu.ui.LocalBottomBarScrollDown
 import me.weishu.kernelsu.ui.component.RebootListPopup
 import me.weishu.kernelsu.ui.component.rememberConfirmDialog
 import me.weishu.kernelsu.ui.util.checkNewVersion
-import me.weishu.kernelsu.ui.util.getLayoutStyle
 import me.weishu.kernelsu.ui.util.getModuleCount
 import me.weishu.kernelsu.ui.util.getSELinuxStatus
 import me.weishu.kernelsu.ui.util.getSuperuserCount
@@ -146,7 +144,6 @@ fun HomeScreen(navigator: DestinationsNavigator) {
     val kernelVersion = getKernelVersion()
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val isFloating = remember { prefs.getBoolean("enable_floating_navbar", false) }
-    val useClassicLayout = remember { context.getLayoutStyle() }
     val dpiScale = 1.0f
     
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
@@ -201,7 +198,6 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                     ksuVersion = ksuVersion,
                     lkmMode = lkmMode,
                     fullFeatured = fullFeatured,
-                    useClassicLayout = useClassicLayout,
                     onClickInstall = { navigator.navigate(InstallScreenDestination) },
                     onClickSuperuser = {
                         navigator.navigate(SuperUserScreenDestination) {
@@ -355,7 +351,6 @@ private fun StatusCard(
     ksuVersion: Int?,
     lkmMode: Boolean?,
     fullFeatured: Boolean?,
-    useClassicLayout: Boolean,
     onClickInstall: () -> Unit = {},
     onClickSuperuser: () -> Unit = {},
     onclickModule: () -> Unit = {},
@@ -379,8 +374,8 @@ private fun StatusCard(
     else
         stringResource(R.string.home_not_installed)
 
-    val titleStyle = if (useClassicLayout) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
-    val bodyStyle = if (useClassicLayout) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
+    val titleStyle = MaterialTheme.typography.titleLarge
+    val bodyStyle = MaterialTheme.typography.bodyMedium
 
     val headerImageUri = remember { context.getHeaderImage() }
     val gradientBrush = remember(cs.surface) { 
@@ -441,7 +436,7 @@ private fun StatusCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
-                    verticalArrangement = if (useClassicLayout) Arrangement.Bottom else Arrangement.Top,
+                    verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.Start
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -481,7 +476,7 @@ private fun StatusCard(
         }
     }
 
-    val statsCardsContent = @Composable { modifier: Modifier, isVertical: Boolean ->
+    val statsCardsContent = @Composable { modifier: Modifier ->
         if (fullFeatured == true) {
             @Composable
             fun StatInfoCard(title: String, count: String, icon: ImageVector, onClick: () -> Unit, itemModifier: Modifier) {
@@ -522,72 +517,31 @@ private fun StatusCard(
                 }
             }
 
-            if (isVertical) {
-                Column(
-                    modifier = modifier,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    StatInfoCard(
-                        title = stringResource(R.string.module),
-                        count = getModuleCount().toString(),
-                        icon = Icons.Filled.Extension,
-                        onClick = onclickModule,
-                        itemModifier = Modifier.weight(1f)
-                    )
-                    StatInfoCard(
-                        title = stringResource(R.string.superuser),
-                        count = getSuperuserCount().toString(),
-                        icon = Icons.Filled.Security,
-                        onClick = onClickSuperuser,
-                        itemModifier = Modifier.weight(1f)
-                    )
-                }
-            } else {
-                Row(
-                    modifier = modifier,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    StatInfoCard(
-                        title = stringResource(R.string.module),
-                        count = getModuleCount().toString(),
-                        icon = Icons.Filled.Extension,
-                        onClick = onclickModule,
-                        itemModifier = Modifier.weight(1f)
-                    )
-                    StatInfoCard(
-                        title = stringResource(R.string.superuser),
-                        count = getSuperuserCount().toString(),
-                        icon = Icons.Filled.Security,
-                        onClick = onClickSuperuser,
-                        itemModifier = Modifier.weight(1f)
-                    )
-                }
+            Row(
+                modifier = modifier,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                StatInfoCard(
+                    title = stringResource(R.string.module),
+                    count = getModuleCount().toString(),
+                    icon = Icons.Filled.Extension,
+                    onClick = onclickModule,
+                    itemModifier = Modifier.weight(1f)
+                )
+                StatInfoCard(
+                    title = stringResource(R.string.superuser),
+                    count = getSuperuserCount().toString(),
+                    icon = Icons.Filled.Security,
+                    onClick = onClickSuperuser,
+                    itemModifier = Modifier.weight(1f)
+                )
             }
         }
     }
 
-    if (useClassicLayout) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            headerCardContent(Modifier.fillMaxWidth().height(170.dp))
-            statsCardsContent(Modifier.fillMaxWidth(), false)
-        }
-    } else {
-        val rowModifier = if (fullFeatured == true) {
-            Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-        } else {
-            Modifier.fillMaxWidth().height(140.dp)
-        }
-        Row(
-            modifier = rowModifier,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (fullFeatured == true) {
-                headerCardContent(Modifier.weight(0.6f).fillMaxHeight())
-                statsCardsContent(Modifier.weight(0.4f).fillMaxHeight(), true)
-            } else {
-                headerCardContent(Modifier.fillMaxWidth().fillMaxHeight())
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        headerCardContent(Modifier.fillMaxWidth().height(170.dp))
+        statsCardsContent(Modifier.fillMaxWidth())
     }
 }
 
@@ -850,40 +804,36 @@ fun getManagerVersion(context: Context): Pair<String, Long> {
 @Composable
 private fun StatusCardPreview() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Preview 1: Classic Layout (Working)
+        // Preview 1: Working
         StatusCard(
             kernelVersion = KernelVersion(5, 10, 101),
             ksuVersion = 1,
             lkmMode = null,
-            fullFeatured = false,
-            useClassicLayout = true // Classic
+            fullFeatured = false
         )
 
-        // Preview 2: Modern Layout (Working + Full Featured)
+        // Preview 2: Working + Full Featured
         StatusCard(
             kernelVersion = KernelVersion(5, 10, 101),
             ksuVersion = 20000,
             lkmMode = true,
-            fullFeatured = true,
-            useClassicLayout = false // Modern
+            fullFeatured = true
         )
 
-        // Preview 3: Classic Layout (Not Installed)
+        // Preview 3: Not Installed
         StatusCard(
             kernelVersion = KernelVersion(5, 10, 101),
             ksuVersion = null,
             lkmMode = true,
-            fullFeatured = true,
-            useClassicLayout = true // Classic
+            fullFeatured = true
         )
 
-        // Preview 4: Modern Layout (Unsupported)
+        // Preview 4: Unsupported
         StatusCard(
             kernelVersion = KernelVersion(4, 10, 101),
             ksuVersion = null,
             lkmMode = false,
-            fullFeatured = false,
-            useClassicLayout = false // Modern
+            fullFeatured = false
         )
     }
 }

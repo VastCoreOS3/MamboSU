@@ -293,9 +293,6 @@
     <string name="floating_nav_summary">Material 3 Expressive 悬浮胶囊样式</string>
     <string name="floating_nav_gesture_title">悬浮导航栏手势</string>
     <string name="floating_nav_gesture_summary">在悬浮导航栏上启用滑动切换</string>
-    <string name="card_layout_title">卡片布局</string>
-    <string name="layout_classic">经典</string>
-    <string name="layout_modern">现代</string>
     <string name="home_cards_title">主页卡片</string>
     <string name="hide_home_support_title">隐藏「支持开发」</string>
     <string name="hide_home_support_summary">隐藏主页的捐赠卡片</string>
