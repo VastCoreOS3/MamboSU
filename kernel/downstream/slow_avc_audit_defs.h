@@ -97,56 +97,66 @@ __overloaded static int ksu_slow_avc_audit_handler_4(SLOW_AVC_AUDIT_TYPE_4)
 	int (*)(SLOW_AVC_AUDIT_TYPE_4): ksu_slow_avc_audit_handler_4	\
 )
 
+// 逐点 patch + 读回校验：成功走 pr_info，失败走 pr_err，
+// 刷完机 grep "avc_spoof" 就能立刻判断伪装是否真的生效。
+static void ksu_avc_patch_site(const char *name, uintptr_t target, uintptr_t *landing_pad)
+{
+	uintptr_t callsite = kallsyms_lookup_retry(name);
+	uintptr_t hook = (uintptr_t)&ksu_slow_avc_audit_overloaded;
+	uintptr_t used = hook;
+	ptrdiff_t width;
+	int ret;
+
+	if (!callsite) {
+		pr_info("avc_spoof: %s not found, skipped\n", name);
+		return;
+	}
+
+	width = (ptrdiff_t)ksu_get_ksym_size(callsite, 384 * sizeof(uint32_t));
+
+	ret = arm64_bl_patch(callsite, width, target, hook);
+	if (ret == -ERANGE) {
+		if (!*landing_pad)
+			*landing_pad = create_landing_pad_kernel(hook);
+		if (!!*landing_pad) {
+			used = *landing_pad;
+			ret = arm64_bl_patch(callsite, width, target, used);
+		}
+	}
+
+	if (ret) {
+		pr_err("avc_spoof: %s patch FAILED ret: %d\n", name, ret);
+		return;
+	}
+
+	if (ksu_verify_branch_hook(callsite, width, used))
+		pr_err("avc_spoof: %s patched but VERIFY FAILED (callsite: 0x%lx)\n", name, callsite);
+	else
+		pr_info("avc_spoof: %s verified\n", name);
+}
+
 static void ksu_init_slow_avc_audit_hook(void)
 {
-	int ret = ksu_selinux_get_sids();
-	if (ret) {
-		pr_info("selinux_hide: sid grab fail?\n");
-		goto bail;
-	}
-
-	uintptr_t target = kallsyms_lookup_retry("slow_avc_audit");
-	if (!target)
-		goto bail;
-
-	uintptr_t landing_pad = 0x0;
-	uintptr_t callsite = kallsyms_lookup_retry("avc_has_extended_perms");
-	if (!callsite)
-		goto skip1;
-	ret = arm64_bl_patch(callsite, ksu_get_ksym_size(callsite, 384 * sizeof(uint32_t)), target, (uintptr_t)&ksu_slow_avc_audit_overloaded);
-	if (ret == -ERANGE) {
-		landing_pad = create_landing_pad_kernel((uintptr_t)&ksu_slow_avc_audit_overloaded);
-		if (!!landing_pad)
-			ret = arm64_bl_patch(callsite, ksu_get_ksym_size(callsite, 384 * sizeof(uint32_t)), target, landing_pad);
-	}
-	pr_info("avc_spoof: hook on slow_avc_audit on avc_has_extended_perms ret: %d\n", ret);
-skip1:
-	callsite = kallsyms_lookup_retry("avc_has_perm_flags");
-	if (!callsite)
-		goto skip2;
-	ret = arm64_bl_patch(callsite, ksu_get_ksym_size(callsite, 384 * sizeof(uint32_t)), target, (uintptr_t)&ksu_slow_avc_audit_overloaded);
-	if (ret == -ERANGE) {
-		if (!landing_pad)
-			landing_pad = create_landing_pad_kernel((uintptr_t)&ksu_slow_avc_audit_overloaded);	
-		if (!!landing_pad)
-			ret = arm64_bl_patch(callsite, ksu_get_ksym_size(callsite, 384 * sizeof(uint32_t)), target, landing_pad);
-	}
-	pr_info("avc_spoof: hook on slow_avc_audit on avc_has_perm_flags ret: %d\n", ret);
-skip2:
-	callsite = kallsyms_lookup_retry("avc_has_perm");
-	if (!callsite)
-		goto bail;
-	ret = arm64_bl_patch(callsite, ksu_get_ksym_size(callsite, 384 * sizeof(uint32_t)), target, (uintptr_t)&ksu_slow_avc_audit_overloaded);
-	if (ret == -ERANGE) {
-		if (!landing_pad)
-			landing_pad = create_landing_pad_kernel((uintptr_t)&ksu_slow_avc_audit_overloaded);	
-		if (!!landing_pad)
-			ret = arm64_bl_patch(callsite, ksu_get_ksym_size(callsite, 384 * sizeof(uint32_t)), target, landing_pad);
-	}
-	pr_info("avc_spoof: hook on slow_avc_audit on avc_has_perm ret: %d\n", ret);
-
-bail:;
 	extern typeof(dotted_kallsyms_destroy_hash_array) dotted_kallsyms_destroy_hash_array;
+	uintptr_t landing_pad = 0x0;
+	uintptr_t target;
+
+	if (ksu_selinux_get_sids()) {
+		pr_info("selinux_hide: sid grab fail, skip avc spoof\n");
+		goto out;
+	}
+
+	target = kallsyms_lookup_retry("slow_avc_audit");
+	if (!target) {
+		pr_err("avc_spoof: slow_avc_audit not resolved, skip\n");
+		goto out;
+	}
+
+	ksu_avc_patch_site("avc_has_extended_perms", target, &landing_pad);
+	ksu_avc_patch_site("avc_has_perm_flags", target, &landing_pad);
+	ksu_avc_patch_site("avc_has_perm", target, &landing_pad);
+
+out:
 	dotted_kallsyms_destroy_hash_array();
 }
 
