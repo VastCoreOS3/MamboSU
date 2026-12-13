@@ -1,0 +1,31 @@
+name: Remove home stat cards
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-stat-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://aka.doubaocdn.com/s/hWJTrTrsVC" -o /tmp/fix_stats.py
+          head -1 /tmp/fix_stats.py | grep -q "^p = " || { echo "download broken"; exit 1; }
+          python3 /tmp/fix_stats.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-stat-fix.yml
+          git add -A
+          git commit -m "refactor(home): 删除主页模块与超级用户统计卡片"
+          git push origin HEAD:master
