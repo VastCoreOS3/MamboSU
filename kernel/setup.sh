@@ -3,12 +3,16 @@ set -eu
 
 GKI_ROOT=$(pwd)
 
+# 默认克隆本仓库的 xxksu 分支，可用环境变量覆盖
+KSU_REPO="${KSU_REPO:-https://github.com/VastCoreOS3/MamboSU}"
+KSU_REF="${KSU_REF:-xxksu}"
+
 display_usage() {
     echo "Usage: $0 [--cleanup | <commit-or-tag>]"
     echo "  --cleanup:              Cleans up previous modifications made by the script."
     echo "  <commit-or-tag>:        Sets up or updates the KernelSU to specified tag or commit."
     echo "  -h, --help:             Displays this usage information."
-    echo "  (no args):              Sets up or updates the KernelSU environment to the latest tagged version."
+    echo "  (no args):              Sets up or updates the KernelSU environment to $KSU_REF."
 }
 
 initialize_variables() {
@@ -38,19 +42,20 @@ perform_cleanup() {
 
 # Sets up or update KernelSU environment
 setup_kernelsu() {
-    echo "[+] Setting up KernelSU..."
-    test -d "$GKI_ROOT/KernelSU" || git clone https://github.com/RapliVx/KernelSU && echo "[+] Repository cloned."
+    echo "[+] Setting up KernelSU from $KSU_REPO ..."
+    test -d "$GKI_ROOT/KernelSU" || git clone "$KSU_REPO" "$GKI_ROOT/KernelSU" && echo "[+] Repository cloned."
     cd "$GKI_ROOT/KernelSU"
-    git stash && echo "[-] Stashed current changes."
-    if [ "$(git status | grep -Po 'v\d+(\.\d+)*' | head -n1)" ]; then
-        git checkout main && echo "[-] Switched to main branch."
+    if [ -z "$KSU_REPO" ]; then
+        git remote set-url origin "$KSU_REPO" && echo "[+] Remote updated."
     fi
-    git pull && echo "[+] Repository updated."
+    git fetch --all --tags -q && echo "[-] References updated."
+
     if [ -z "${1-}" ]; then
-        git checkout "$(git describe --abbrev=0 --tags)" && echo "[-] Checked out latest tag."
+        git checkout "$KSU_REF" && echo "[-] Checked out $KSU_REF." || echo "[-] $KSU_REF not found, keeping default branch"
     else
-        git checkout "$1" && echo "[-] Checked out $1." || echo "[-] Checkout default branch"
+        git checkout "$1" && echo "[-] Checked out $1." || echo "[-] $1 not found, keeping default branch"
     fi
+
     cd "$DRIVER_DIR"
     ln -sf "$(realpath --relative-to="$DRIVER_DIR" "$GKI_ROOT/KernelSU/kernel")" "kernelsu" && echo "[+] Symlink created."
 
