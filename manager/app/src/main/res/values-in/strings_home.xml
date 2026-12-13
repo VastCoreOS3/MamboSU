@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="home_device">Perangkat</string>
-    <string name="home_kernel_patch">Patch Kernel</string>
-    <string name="home_kernel_patch_desc">Saat ini tidak dapat memperoleh Root, kernel mungkin belum ditambal atau di-flash.</string>
-</resources>
