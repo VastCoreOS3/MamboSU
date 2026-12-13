@@ -35,7 +35,7 @@ ifeq ($(shell grep -q "struct selinux_state " $(srctree)/security/selinux/includ
 CFLAGS_ksu.o += -DKSU_COMPAT_HAS_SELINUX_STATE
 endif
 
-# UL, look for iterate_dir on ‎fs/readdir.c
+# UL, look for iterate_dir on fs/readdir.c
 ifeq ($(shell grep -q "^int iterate_dir" $(srctree)/fs/readdir.c 2>/dev/null; echo $$?),0)
 $(info -- KernelSU/compat: iterate_dir found!)
 CFLAGS_ksu.o += -DKSU_HAS_ITERATE_DIR
@@ -122,11 +122,23 @@ ifeq ($(CONFIG_ARM64),y)
 CFLAGS_ksu.o += $(call cc-option, -mno-outline-atomics)
 endif
 
-# Optional: for LKM users, I recommend users to build it themselves with optimizations.
-# you can get optimized codegen especially around atomics.
-# hint: decode your own /proc/cpuinfo and check it here https://github.com/llvm/llvm-project/blob/main/llvm/lib/TargetParser/Host.cpp
-# comment it out and put your cpu / arch here
-# CFLAGS_ksu.o += -mcpu=cortex-a76 -mtune=cortex-a76
+# ---------------------------------------------------------------------------
+# 设备定向优化：Redmi K40 / alioth (SM8250 "kona")
+#   1x Cortex-A77 @2.84GHz + 3x Cortex-A77 @2.42GHz + 4x Cortex-A55 @1.8GHz
+#
+# 这里刻意不用 -mcpu=cortex-a77：内核代码随时可能在 A55 上执行，而 -mcpu 会
+# 同时打开指令集扩展，一旦 A55 不支持就会跑出非法指令而 panic。只用 -mtune
+# 控制调度与指令选择，不引入新指令，是全核安全的做法。
+#
+# kona 全核支持 ARMv8.2-A 且带 LSE 原子指令，显式声明后可把 ldaxr/stlxr 循环
+# 换成单条 cas，配合上面的 -mno-outline-atomics 才不会退化成函数调用。
+# 若编译报错，cc-option 会自动回落到 -march=armv8-a。
+# ---------------------------------------------------------------------------
+CFLAGS_ksu.o += $(call cc-option, -mtune=cortex-a77)
+CFLAGS_ksu.o += $(call cc-option, -march=armv8.2-a+lse, -march=armv8-a)
+
+# 如需更激进：确认所有核都支持 dotprod 后再打开（kona 的 asimddp 需自查 /proc/cpuinfo）
+# CFLAGS_ksu.o += $(call cc-option, -march=armv8.2-a+lse+dotprod)
 
 ifneq ($(CONFIG_KSU_DEBUG),y)
 # strip, remove tracing / profiling
