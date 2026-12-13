@@ -94,7 +94,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.AutoAwesomeMotion
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardCommandKey
@@ -128,9 +127,7 @@ import me.weishu.kernelsu.ui.LocalBottomBarScrollDown
 import me.weishu.kernelsu.ui.component.RebootListPopup
 import me.weishu.kernelsu.ui.component.rememberConfirmDialog
 import me.weishu.kernelsu.ui.util.checkNewVersion
-import me.weishu.kernelsu.ui.util.getModuleCount
 import me.weishu.kernelsu.ui.util.getSELinuxStatus
-import me.weishu.kernelsu.ui.util.getSuperuserCount
 import me.weishu.kernelsu.ui.util.module.LatestVersionInfo
 import me.weishu.kernelsu.ui.util.rootAvailable
 
@@ -189,30 +186,11 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                 }
                 val requireNewKernel = remember { Natives.managerUAPIVersion > Natives.kernelUAPIVersion }
                 val isRootAvailable = remember { rootAvailable() }
-                val fullFeatured = remember(isManager, requireNewKernel, isRootAvailable) {
-                    Natives.isFullFeatured()
-                }
-
                 StatusCard(
                     kernelVersion = kernelVersion,
                     ksuVersion = ksuVersion,
                     lkmMode = lkmMode,
-                    fullFeatured = fullFeatured,
-                    onClickInstall = { navigator.navigate(InstallScreenDestination) },
-                    onClickSuperuser = {
-                        navigator.navigate(SuperUserScreenDestination) {
-                            popUpTo(NavGraphs.root) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    onclickModule = {
-                        navigator.navigate(ModuleScreenDestination) {
-                            popUpTo(NavGraphs.root) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    onClickInstall = { navigator.navigate(InstallScreenDestination) }
                 )
 
                         if (ksuVersion == null && getSELinuxStatus() == "Permissive") {
@@ -350,10 +328,7 @@ private fun StatusCard(
     kernelVersion: KernelVersion,
     ksuVersion: Int?,
     lkmMode: Boolean?,
-    fullFeatured: Boolean?,
     onClickInstall: () -> Unit = {},
-    onClickSuperuser: () -> Unit = {},
-    onclickModule: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -476,73 +451,7 @@ private fun StatusCard(
         }
     }
 
-    val statsCardsContent = @Composable { modifier: Modifier ->
-        if (fullFeatured == true) {
-            @Composable
-            fun StatInfoCard(title: String, count: String, icon: ImageVector, onClick: () -> Unit, itemModifier: Modifier) {
-                TonalCard(
-                    modifier = itemModifier,
-                    containerColor = cs.surfaceColorAtElevation(2.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onClick() }
-                            .padding(16.dp)
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = cs.onSurface.copy(alpha = 0.05f),
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .size(64.dp)
-                                .offset(x = 8.dp, y = 8.dp)
-                        )
-                        Column {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = cs.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = count,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = cs.onSurface
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = modifier,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                StatInfoCard(
-                    title = stringResource(R.string.module),
-                    count = getModuleCount().toString(),
-                    icon = Icons.Filled.Extension,
-                    onClick = onclickModule,
-                    itemModifier = Modifier.weight(1f)
-                )
-                StatInfoCard(
-                    title = stringResource(R.string.superuser),
-                    count = getSuperuserCount().toString(),
-                    icon = Icons.Filled.Security,
-                    onClick = onClickSuperuser,
-                    itemModifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        headerCardContent(Modifier.fillMaxWidth().height(170.dp))
-        statsCardsContent(Modifier.fillMaxWidth())
-    }
+    headerCardContent(Modifier.fillMaxWidth().height(170.dp))
 }
 
 @Composable
@@ -808,32 +717,28 @@ private fun StatusCardPreview() {
         StatusCard(
             kernelVersion = KernelVersion(5, 10, 101),
             ksuVersion = 1,
-            lkmMode = null,
-            fullFeatured = false
+            lkmMode = null
         )
 
         // Preview 2: Working + Full Featured
         StatusCard(
             kernelVersion = KernelVersion(5, 10, 101),
             ksuVersion = 20000,
-            lkmMode = true,
-            fullFeatured = true
+            lkmMode = true
         )
 
         // Preview 3: Not Installed
         StatusCard(
             kernelVersion = KernelVersion(5, 10, 101),
             ksuVersion = null,
-            lkmMode = true,
-            fullFeatured = true
+            lkmMode = true
         )
 
         // Preview 4: Unsupported
         StatusCard(
             kernelVersion = KernelVersion(4, 10, 101),
             ksuVersion = null,
-            lkmMode = false,
-            fullFeatured = false
+            lkmMode = false
         )
     }
 }
