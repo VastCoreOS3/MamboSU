@@ -133,9 +133,13 @@ endif
 # kona 全核支持 ARMv8.2-A 且带 LSE 原子指令，显式声明后可把 ldaxr/stlxr 循环
 # 换成单条 cas，配合上面的 -mno-outline-atomics 才不会退化成函数调用。
 # 若编译报错，cc-option 会自动回落到 -march=armv8-a。
+#
+# 整个块只在 ARM64 下生效，非 arm64 内核（KSU 也支持 arm32）保持原样。
 # ---------------------------------------------------------------------------
+ifeq ($(CONFIG_ARM64),y)
 CFLAGS_ksu.o += $(call cc-option, -mtune=cortex-a77)
 CFLAGS_ksu.o += $(call cc-option, -march=armv8.2-a+lse, -march=armv8-a)
+endif
 
 # 如需更激进：确认所有核都支持 dotprod 后再打开（kona 的 asimddp 需自查 /proc/cpuinfo）
 # CFLAGS_ksu.o += $(call cc-option, -march=armv8.2-a+lse+dotprod)
