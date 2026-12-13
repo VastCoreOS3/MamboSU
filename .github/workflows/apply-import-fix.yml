@@ -1,0 +1,40 @@
+name: Drop unused imports
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-import-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply
+        run: |
+          set -euo pipefail
+          FILE=manager/app/src/main/java/me/weishu/kernelsu/ui/screen/Home.kt
+          python3 - "$FILE" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p, encoding="utf-8").read()
+          for imp in [
+              "import com.ramcosta.composedestinations.generated.destinations.ModuleScreenDestination\n",
+              "import com.ramcosta.composedestinations.generated.destinations.SuperUserScreenDestination\n",
+          ]:
+              s = s.replace(imp, "", 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-import-fix.yml
+          git add -A
+          git commit -m "chore(home): 移除未使用的导入"
+          git push origin HEAD:master
