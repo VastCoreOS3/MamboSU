@@ -1,0 +1,33 @@
+name: Apply home style
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-home-style.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://aka.doubaocdn.com/s/icmzNIV9UC" -o manager/app/src/main/java/me/weishu/kernelsu/ui/screen/Home.kt
+          curl -fsSL "https://aka.doubaocdn.com/s/mxICU8LKvh" -o manager/app/src/main/res/values/strings.xml
+          curl -fsSL "https://aka.doubaocdn.com/s/CAnfCawSW4" -o manager/app/src/main/res/values-in/strings.xml
+          curl -fsSL "https://aka.doubaocdn.com/s/jttmoEL4Th" -o manager/app/src/main/res/values-zh-rCN/strings.xml
+          grep -q "home_kernel_patch" manager/app/src/main/res/values/strings.xml || { echo "download broken"; exit 1; }
+          git diff --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(home): 首页改为状态卡 + 信息列表风格"
+          git push origin HEAD:master
