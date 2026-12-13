@@ -1,10 +1,10 @@
 
-## Integration
+## 集成
 ```sh
 curl -LSs "https://raw.githubusercontent.com/RapliVx/KernelSU/xxksu/kernel/setup.sh" | bash -s xxksu
 ```
 
-## Instruction
+## 说明
 - Remove all manual hook implementation
 - Disable ``CONFIG_KPROBES``
 - Enable ``CONFIG_KSU`` and ``CONFIG_KSU_TAMPER_SYSCALL_TABLE``
