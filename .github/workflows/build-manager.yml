@@ -24,8 +24,7 @@ jobs:
       keystore_password: ${{ steps.gen.outputs.keystore_password }}
       key_password: ${{ steps.gen.outputs.key_password }}
     steps:
-      - name: Generate temporary keystore
-        if: github.event_name == 'pull_request'
+      - name: Generate fallback keystore
         id: gen
         run: |
           KEYSTORE_PASSWORD=$(openssl rand -hex 32)
@@ -34,16 +33,16 @@ jobs:
           echo "key_password=$KEY_PASSWORD" >> $GITHUB_OUTPUT
 
           keytool -genkeypair \
-            -alias pr-key \
+            -alias fallback-key \
             -keyalg RSA -keysize 2048 \
-            -validity 1 \
+            -validity 10000 \
             -storepass "$KEYSTORE_PASSWORD" \
             -keypass "$KEY_PASSWORD" \
-            -dname "CN=KernelSU PR Build" \
+            -dname "CN=MamboSU Local Build" \
             -storetype JKS \
-            -keystore pr-key.jks
+            -keystore fallback-key.jks
 
-          echo "keystore=$(base64 -w 0 pr-key.jks)" >> $GITHUB_OUTPUT
+          echo "keystore=$(base64 -w 0 fallback-key.jks)" >> $GITHUB_OUTPUT
 
   build-manager:
     needs: [generate-key]
@@ -59,32 +58,36 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Write key
-        if: ${{ github.event_name != 'pull_request' || github.ref_type == 'tag' }}
+      - name: Write signing config
+        env:
+          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          FALLBACK_KEYSTORE: ${{ needs.generate-key.outputs.keystore }}
+          FALLBACK_KEYSTORE_PASSWORD: ${{ needs.generate-key.outputs.keystore_password }}
+          FALLBACK_KEY_PASSWORD: ${{ needs.generate-key.outputs.key_password }}
         run: |
-          if [ ! -z "${{ secrets.KEYSTORE }}" ]; then
-            {
-              echo KEYSTORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}'
-              echo KEY_ALIAS='${{ secrets.KEY_ALIAS }}'
-              echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}'
-              echo KEYSTORE_FILE='key.jks'
-            } >> gradle.properties
-            echo "${{ secrets.KEYSTORE }}" | base64 -d > key.jks
+          if [ -n "$PROD_KEYSTORE" ]; then
+            echo "$PROD_KEYSTORE" | base64 -d > key.jks
+            KEYSTORE_FILE=key.jks
+            KEYSTORE_PASSWORD_VALUE="$PROD_KEYSTORE_PASSWORD"
+            KEY_ALIAS_VALUE="$PROD_KEY_ALIAS"
+            KEY_PASSWORD_VALUE="$PROD_KEY_PASSWORD"
+          else
+            echo "$FALLBACK_KEYSTORE" | base64 -d > fallback-key.jks
+            KEYSTORE_FILE=fallback-key.jks
+            KEYSTORE_PASSWORD_VALUE="$FALLBACK_KEYSTORE_PASSWORD"
+            KEY_ALIAS_VALUE=fallback-key
+            KEY_PASSWORD_VALUE="$FALLBACK_KEY_PASSWORD"
+            echo "::warning::未配置 KEYSTORE secret，使用本次运行临时生成的签名密钥"
           fi
 
-      - name: Write PR key
-        if: github.event_name == 'pull_request'
-        env:
-          PR_KEYSTORE: ${{ needs.generate-key.outputs.keystore }}
-          PR_KEYSTORE_PASSWORD: ${{ needs.generate-key.outputs.keystore_password }}
-          PR_KEY_PASSWORD: ${{ needs.generate-key.outputs.key_password }}
-        run: |
-          echo "$PR_KEYSTORE" | base64 -d > pr-key.jks
           {
-            echo KEYSTORE_PASSWORD="$PR_KEYSTORE_PASSWORD"
-            echo KEY_ALIAS='pr-key'
-            echo KEY_PASSWORD="$PR_KEY_PASSWORD"
-            echo KEYSTORE_FILE='pr-key.jks'
+            echo "KEYSTORE_FILE=$KEYSTORE_FILE"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD_VALUE"
+            echo "KEY_ALIAS=$KEY_ALIAS_VALUE"
+            echo "KEY_PASSWORD=$KEY_PASSWORD_VALUE"
           } >> gradle.properties
 
       - name: Setup Java
