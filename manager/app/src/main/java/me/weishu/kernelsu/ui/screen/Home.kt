@@ -3,10 +3,8 @@ package me.weishu.kernelsu.ui.screen
 
 import android.content.Context
 import android.os.Build
-import android.os.Build.VERSION.SDK_INT
 import android.system.Os
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,7 +29,16 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -75,8 +82,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,23 +89,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.AutoAwesomeMotion
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardCommandKey
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.core.VisibilityThreshold
@@ -111,12 +107,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import me.weishu.kernelsu.ui.util.getHeaderImage
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.ImageLoader
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
 import me.weishu.kernelsu.KernelVersion
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
@@ -235,11 +225,11 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                 InfoCard()
                 val hideHomeSupport = prefs.getBoolean("hide_home_support", false)
                 val hideHomeLearn = prefs.getBoolean("hide_home_learn", false)
-                if (!hideHomeSupport) {
-                    DonateCard()
-                }
                 if (!hideHomeLearn) {
                     LearnMoreCard()
+                }
+                if (!hideHomeSupport) {
+                    DonateCard()
                 }
                 Spacer(modifier = Modifier.height(floatingPadding))
             }
@@ -328,10 +318,12 @@ private fun StatusCard(
     lkmMode: Boolean?,
     onClickInstall: () -> Unit = {},
 ) {
-    val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    
+
     val isJailbreak = Natives.isLateLoadMode
+    val installed = ksuVersion != null
+    val unsupported = !installed && !kernelVersion.isGKI() && lkmMode != true
+
     val workingMode = if (isJailbreak) {
         stringResource(R.string.jailbreak_mode)
     } else {
@@ -342,114 +334,82 @@ private fun StatusCard(
         }
     }
 
-    val statusText = if (ksuVersion != null)
-        stringResource(R.string.home_working)
-    else
-        stringResource(R.string.home_not_installed)
-
-    val titleStyle = MaterialTheme.typography.titleLarge
-    val bodyStyle = MaterialTheme.typography.bodyMedium
-
-    val headerImageUri = remember { context.getHeaderImage() }
-    val gradientBrush = remember(cs.surface) { 
-        Brush.verticalGradient(listOf(Color.Transparent, cs.surface.copy(alpha = 0.8f))) 
-    }
-    
-    val imageLoader = remember(context) {
-        ImageLoader.Builder(context)
-            .components {
-                if (SDK_INT >= 28) {
-                    add(ImageDecoderDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
-            }
-            .build()
+    val title = when {
+        installed -> stringResource(R.string.home_working)
+        unsupported -> stringResource(R.string.home_unsupported)
+        else -> stringResource(R.string.home_not_installed)
     }
 
-    val headerCardContent = @Composable { modifier: Modifier ->
-        TonalCard(
-            containerColor = cs.secondaryContainer,
-            modifier = modifier.clip(RoundedCornerShape(24.dp))
+    val description = when {
+        installed -> "Version: $ksuVersion · $workingMode"
+        unsupported -> stringResource(R.string.home_unsupported_reason)
+        else -> stringResource(R.string.home_kernel_patch_desc)
+    }
+
+    val statusIcon = when {
+        installed -> Icons.Outlined.CheckCircle
+        unsupported -> Icons.Outlined.Block
+        else -> Icons.Outlined.Warning
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = cs.surfaceContainerLow,
+        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.6f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .clickable { onClickInstall() }
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(cs.surfaceContainerHighest),
+                contentAlignment = Alignment.Center
             ) {
-                if (headerImageUri != null) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(headerImageUri)
-                            .crossfade(true)
-                            .build(),
-                        imageLoader = imageLoader,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
-                    )
-                    Box(modifier = Modifier.matchParentSize().background(gradientBrush))
-                }
-
                 Icon(
-                    imageVector = Icons.Filled.KeyboardCommandKey,
+                    imageVector = statusIcon,
                     contentDescription = null,
-                    tint = cs.onSecondaryContainer.copy(alpha = 0.15f),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(140.dp)
-                        .offset(x = 16.dp, y = 16.dp)
+                    tint = cs.onSurface,
+                    modifier = Modifier.size(24.dp)
                 )
-
-                if (headerImageUri != null) {
-                    Box(modifier = Modifier.matchParentSize().background(gradientBrush))
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.Bottom,
-                    horizontalAlignment = Alignment.Start
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.home_kernel_patch),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = cs.onSurfaceVariant
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            if (!installed && !unsupported) {
+                Spacer(Modifier.width(12.dp))
+                Button(
+                    onClick = onClickInstall,
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = statusText,
-                            style = titleStyle,
-                            fontWeight = FontWeight.Bold,
-                            color = cs.onSecondaryContainer
-                        )
-                        if (ksuVersion != null) {
-                            Spacer(Modifier.width(8.dp))
-
-                            Box(
-                                modifier = Modifier
-                                    .background(
-                                        color = if (isJailbreak) cs.errorContainer else cs.onSecondaryContainer.copy(alpha = 0.15f),
-                                        shape = RoundedCornerShape(6.dp)
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = workingMode,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isJailbreak) cs.onErrorContainer else cs.onSecondaryContainer
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (ksuVersion != null) "Version: $ksuVersion" else stringResource(R.string.home_click_to_install),
-                        style = bodyStyle,
-                        color = cs.onSecondaryContainer.copy(alpha = 0.8f)
-                    )
+                    Text(stringResource(R.string.install))
                 }
             }
         }
     }
-
-    headerCardContent(Modifier.fillMaxWidth().height(170.dp))
 }
 
 @Composable
@@ -490,26 +450,55 @@ fun TonalCard(
 fun LearnMoreCard() {
     val uriHandler = LocalUriHandler.current
     val url = stringResource(R.string.home_learn_kernelsu_url)
+    val cs = MaterialTheme.colorScheme
 
-    TonalCard {
-        Row(modifier = Modifier
+    Surface(
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                uriHandler.openUri(url)
+            .clip(RoundedCornerShape(28.dp))
+            .clickable { uriHandler.openUri(url) },
+        shape = RoundedCornerShape(28.dp),
+        color = cs.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(cs.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = null,
+                    tint = cs.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
             }
-            .padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column {
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.home_learn_kernelsu),
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.home_click_to_learn_kernelsu),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = cs.onSurfaceVariant
+            )
         }
     }
 }
@@ -542,9 +531,59 @@ fun DonateCard() {
 }
 
 @Composable
+private fun InfoRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    showDivider: Boolean = true
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(cs.surfaceContainerHigh),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = cs.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+    }
+    if (showDivider) {
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 80.dp, end = 20.dp),
+            color = cs.outlineVariant.copy(alpha = 0.5f)
+        )
+    }
+}
+
+@Composable
 private fun InfoCard() {
     val context = LocalContext.current
-    
+
     val developerOptionsEnabled = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("enable_developer_options", false) }
     val managerVersion = remember { getManagerVersion(context) }
     val myUid = remember { android.os.Process.myUid() }
@@ -553,150 +592,64 @@ private fun InfoCard() {
     val selinuxStatus = getSELinuxStatus()
     val hookMode = remember { runCatching { Natives.hookMode }.getOrDefault("") }
 
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val bottomBarScrollDown = LocalBottomBarScrollDown.current
-    LaunchedEffect(expanded) {
-        if (!expanded) {
-            bottomBarScrollDown.value = false
-        }
-    }
+    val cs = MaterialTheme.colorScheme
 
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "arrowRotation"
-    )
+    val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}"
+        .replaceFirstChar { it.uppercase() }
+    val androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+    val uidText = if (developerOptionsEnabled) " | UID: $myUid" else ""
+    val managerVersionText = "${managerVersion.first} (${managerVersion.second})$uidText"
 
-    TonalCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(CardDefaults.shape)
-            .clickable { expanded = !expanded }
-            .animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = cs.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
+                .padding(vertical = 8.dp)
         ) {
-            @Composable
-            fun InfoCardItem(label: String, content: String, icon: Any? = null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (icon != null) {
-                        val modifier = Modifier.padding(end = 20.dp)
-                        val tint = MaterialTheme.colorScheme.primary
-                        when (icon) {
-                            is ImageVector -> Icon(icon, null, modifier, tint = tint)
-                            is Painter -> Icon(icon, null, modifier, tint = tint)
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = content,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp),
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                }
-            }
-
-            Column {
-                val uidText = if (developerOptionsEnabled) " | UID: $myUid" else ""
-                InfoCardItem(
-                    label = stringResource(R.string.home_manager_version),
-                    content = "${managerVersion.first} (${managerVersion.second})$uidText",
-                    icon = Icons.Filled.AutoAwesomeMotion,
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                InfoCardItem(
-                    label = stringResource(R.string.home_kernel),
-                    content = "$unameRelease ($unameMachine)",
-                    icon = Icons.Filled.Memory,
+            InfoRow(
+                icon = Icons.Filled.PhoneAndroid,
+                label = stringResource(R.string.home_device),
+                value = deviceName
+            )
+            InfoRow(
+                icon = Icons.Filled.Memory,
+                label = stringResource(R.string.home_kernel),
+                value = "$unameRelease ($unameMachine)"
+            )
+            InfoRow(
+                icon = Icons.Filled.Android,
+                label = stringResource(R.string.home_android),
+                value = androidVersion
+            )
+            InfoRow(
+                icon = Icons.Filled.Fingerprint,
+                label = stringResource(R.string.home_fingerprint),
+                value = Build.FINGERPRINT
+            )
+            InfoRow(
+                icon = Icons.Filled.Security,
+                label = stringResource(R.string.home_selinux_status),
+                value = selinuxStatus,
+                showDivider = hookMode.isNotBlank()
+            )
+            if (hookMode.isNotBlank()) {
+                InfoRow(
+                    icon = Icons.Filled.Link,
+                    label = stringResource(R.string.hook_mode),
+                    value = hookMode,
+                    showDivider = true
                 )
             }
-
-            AnimatedVisibility(
-                visible = expanded,
-                enter = fadeIn(animationSpec = tween(400)) + expandVertically(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                ),
-                exit = fadeOut(animationSpec = tween(200)) + shrinkVertically(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                )
-            ) {
-                Column {
-                    if (hookMode.isNotBlank()) {
-                        Spacer(Modifier.height(16.dp))
-
-                        InfoCardItem(
-                            label = stringResource(R.string.hook_mode),
-                            content = hookMode,
-                            icon = Icons.Filled.Link,
-                        )
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-
-                    InfoCardItem(
-                        label = stringResource(R.string.home_android),
-                        content = "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
-                        icon = Icons.Filled.Android,
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-
-                    InfoCardItem(
-                        label = stringResource(R.string.home_selinux_status),
-                        content = selinuxStatus,
-                        icon = Icons.Filled.Security,
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-
-                    InfoCardItem(
-                        label = stringResource(R.string.home_fingerprint),
-                        content = Build.FINGERPRINT,
-                        icon = Icons.Filled.Fingerprint,
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                IconButton(
-                    onClick = { expanded = !expanded },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.home_show_more),
-                        modifier = Modifier.rotate(arrowRotation) 
-                    )
-                }
-            }
+            InfoRow(
+                icon = Icons.Filled.AutoAwesomeMotion,
+                label = stringResource(R.string.home_manager_version),
+                value = managerVersionText,
+                showDivider = false
+            )
         }
     }
 }
