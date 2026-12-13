@@ -159,6 +159,41 @@ bail:
 	return 0;
 }
 
+/**
+ * ksu_verify_branch_hook(): read back a patched region and confirm at least one
+ * b/bl now lands on @hook_addr. patch_text() returning 0 is not proof by itself.
+ *
+ * @callsite: start address of the region (function entry)
+ * @width: how many bytes to scan
+ * @hook_addr: expected branch destination
+ *
+ * returns 0 if verified, -ENOENT if no such branch, -EFAULT if unreadable.
+ */
+nodiscard static int ksu_verify_branch_hook(uintptr_t callsite, ptrdiff_t width, uintptr_t hook_addr)
+{
+	uintptr_t curr = callsite;
+	uintptr_t end = callsite + width;
+
+	if (!callsite || !hook_addr || width <= 0)
+		return -EINVAL;
+
+	while (curr < end) {
+		uint32_t raw = 0;
+
+		if (copy_from_kernel_nofault(&raw, (void *)curr, sizeof(uint32_t)))
+			return -EFAULT;
+
+		if (aarch64_insn_is_bl(raw) || aarch64_insn_is_b(raw)) {
+			if (curr + aarch64_get_branch_offset(raw) == hook_addr)
+				return 0;
+		}
+
+		curr += sizeof(uint32_t);
+	}
+
+	return -ENOENT;
+}
+
 #define arm64_b_patch(tgt, width, symaddr, hookaddr)		arm64_branch_patch(tgt, width, symaddr, hookaddr, BRANCH_TYPE_B)
 #define arm64_bl_patch(tgt, width, symaddr, hookaddr)		arm64_branch_patch(tgt, width, symaddr, hookaddr, BRANCH_TYPE_BL)
 #define arm64_b_or_bl_patch(tgt, width, symaddr, hookaddr)	arm64_branch_patch(tgt, width, symaddr, hookaddr, BRANCH_TYPE_B_OR_BL)
