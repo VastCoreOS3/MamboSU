@@ -45,9 +45,7 @@ setup_kernelsu() {
     echo "[+] Setting up KernelSU from $KSU_REPO ..."
     test -d "$GKI_ROOT/KernelSU" || git clone "$KSU_REPO" "$GKI_ROOT/KernelSU" && echo "[+] Repository cloned."
     cd "$GKI_ROOT/KernelSU"
-    if [ -z "$KSU_REPO" ]; then
-        git remote set-url origin "$KSU_REPO" && echo "[+] Remote updated."
-    fi
+    git remote set-url origin "$KSU_REPO" && echo "[+] Remote set to $KSU_REPO."
     git fetch --all --tags -q && echo "[-] References updated."
 
     if [ -z "${1-}" ]; then
