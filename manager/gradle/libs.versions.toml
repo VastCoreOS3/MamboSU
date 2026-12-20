@@ -1,16 +1,16 @@
 [versions]
-agp = "8.13.1"
-kotlin = "2.2.21"
-ksp = "2.3.3"
-compose-bom = "2025.12.00"
+agp = "9.5.3"
+kotlin = "2.5.0"
+ksp = "2.3.16"
+compose-bom = "2026.12.00"
 lifecycle = "2.10.0"
-navigation = "2.9.6"
+navigation = "2.10.2"
 activity-compose = "1.12.1"
-kotlinx-coroutines = "1.10.2"
-kotlinx-serialization = "1.9.0"
+kotlinx-coroutines = "1.11.0"
+kotlinx-serialization = "1.13.0"
 commons-compress = "1.28.0"
-protobuf = "4.36.1"
-xz = "1.12"
+protobuf = "4.37.0"
+xz = "1.13"
 coil-compose = "2.7.0"
 compose-destination = "2.3.0"
 sheets-compose-dialogs = "1.3.0"
@@ -18,10 +18,10 @@ markwon = "4.6.2"
 webkit = "1.14.0"
 appiconloader-coil = "1.5.0"
 parcelablelist = "2.0.1"
-ndk = "29.0.14206865"
+ndk = "30.0.16248370"
 libsu = "6.0.0"
-apksign = "1.4"
-cmaker = "1.2"
+apksign = "1.5"
+cmaker = "1.5"
 material3 = "1.5.0-alpha10"
 foundation = "1.10.0"
 foundation-layout = "1.10.0"
@@ -41,7 +41,7 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-protobuf = { id = "com.google.protobuf", version = "0.10.0" }
+protobuf = { id = "com.google.protobuf", version = "0.10.1" }
 
 lsplugin-apksign = { id = "org.lsposed.lsplugin.apksign", version.ref = "apksign" }
 lsplugin-cmaker = { id = "org.lsposed.lsplugin.cmaker", version.ref = "cmaker" }
@@ -88,7 +88,7 @@ compose-destinations-ksp = { group = "io.github.raamcosta.compose-destinations",
 
 markwon = { group = "io.noties.markwon", name = "core", version.ref = "markwon" }
 
-material-kolor = { group = "com.materialkolor", name = "material-kolor", version = "4.0.5" }
+material-kolor = { group = "com.materialkolor", name = "material-kolor", version = "5.0.1" }
 
 sheet-compose-dialogs-core = { group = "com.maxkeppeler.sheets-compose-dialogs", name = "core", version.ref = "sheets-compose-dialogs" }
 sheet-compose-dialogs-list = { group = "com.maxkeppeler.sheets-compose-dialogs", name = "list", version.ref = "sheets-compose-dialogs" }
