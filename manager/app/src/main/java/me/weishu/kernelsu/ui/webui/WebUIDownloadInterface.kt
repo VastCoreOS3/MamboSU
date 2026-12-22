@@ -26,7 +26,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.R
 import java.io.ByteArrayInputStream
-import java.io.File
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicInteger
 

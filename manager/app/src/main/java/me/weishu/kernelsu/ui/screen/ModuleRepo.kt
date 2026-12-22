@@ -51,7 +51,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
@@ -82,7 +81,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -138,10 +136,6 @@ import me.weishu.kernelsu.data.repository.ModuleRepoRepositoryImpl
 import me.weishu.kernelsu.ui.screen.scriptrun.ScriptRunArg
 import me.weishu.kernelsu.ui.viewmodel.ModuleRepoViewModel
 import me.weishu.kernelsu.ui.viewmodel.ModuleViewModel
-import org.json.JSONArray
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.net.URL
 import java.text.Collator
 import java.util.Locale
 
@@ -1046,65 +1040,6 @@ fun InfoPage(
             }
         }
     }
-}
-
-private fun fetchGitHubDetails(repoUrl: String): Pair<String?, List<ReleaseArg>> {
-    if (repoUrl.isBlank() || !repoUrl.contains("github.com")) return Pair(null, emptyList())
-    val repoPath = repoUrl.trimEnd('/').substringAfter("github.com/")
-    if (repoPath.isBlank() || !repoPath.contains("/")) return Pair(null, emptyList())
-
-    var readmeHtml: String? = null
-    try {
-        val readmeApiUrl = "https://api.github.com/repos/$repoPath/readme"
-        val conn = URL(readmeApiUrl).openConnection() as java.net.HttpURLConnection
-        conn.setRequestProperty("Accept", "application/vnd.github.v3.html")
-        conn.setRequestProperty("User-Agent", "KernelSU-Manager")
-        if (conn.responseCode == 200) {
-            readmeHtml = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-        }
-    } catch(e: Exception) {
-        e.printStackTrace()
-    }
-
-    val releasesList = mutableListOf<ReleaseArg>()
-    val releasesApiUrl = "https://api.github.com/repos/$repoPath/releases"
-    try {
-        val conn = URL(releasesApiUrl).openConnection() as java.net.HttpURLConnection
-        conn.setRequestProperty("Accept", "application/vnd.github.v3.html+json")
-        conn.setRequestProperty("User-Agent", "KernelSU-Manager")
-        if (conn.responseCode == 200) {
-            val response = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-            val jsonArray = JSONArray(response)
-            for (i in 0 until jsonArray.length()) {
-                val relObj = jsonArray.getJSONObject(i)
-                val tagName = relObj.optString("tag_name", "")
-                val name = relObj.optString("name", tagName)
-                val publishedAt = relObj.optString("published_at", "").substringBefore("T")
-
-                val bodyHtml = relObj.optString("body_html", relObj.optString("body", ""))
-
-                val assetsArray = relObj.optJSONArray("assets")
-                val assetsList = mutableListOf<ReleaseAssetArg>()
-                if (assetsArray != null) {
-                    for (j in 0 until assetsArray.length()) {
-                        val assetObj = assetsArray.getJSONObject(j)
-                        val assetName = assetObj.optString("name", "")
-                        val downloadUrl = assetObj.optString("browser_download_url", "")
-                        val size = assetObj.optLong("size", 0L)
-                        val downloadCount = assetObj.optInt("download_count", 0)
-                        if (assetName.endsWith(".zip")) {
-                            assetsList.add(ReleaseAssetArg(assetName, downloadUrl, size, downloadCount))
-                        }
-                    }
-                }
-                releasesList.add(ReleaseArg(tagName, name, publishedAt, assetsList, bodyHtml))
-            }
-        }
-    } catch(e: Exception) {
-        e.printStackTrace()
-    }
-
-    return Pair(readmeHtml, releasesList)
 }
 
 @Composable

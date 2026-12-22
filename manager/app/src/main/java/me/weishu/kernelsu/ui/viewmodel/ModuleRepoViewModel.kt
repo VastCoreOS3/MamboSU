@@ -1,6 +1,5 @@
 package me.weishu.kernelsu.ui.viewmodel
 
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State

@@ -24,11 +24,9 @@ import me.weishu.kernelsu.core.tasks.ExtractImage
 import me.weishu.kernelsu.core.tasks.ProbeResult
 import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.core.utils.DataSourceChannel
-import me.weishu.kernelsu.data.registry.ExpectedFile
 import me.weishu.kernelsu.data.registry.RegistryDownloadStore
 import me.weishu.kernelsu.data.registry.copyForInstall
 import okhttp3.OkHttpClient
-import org.json.JSONArray
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -153,14 +151,6 @@ fun listModules(): String {
     val out = shell.newJob()
         .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec().out
     return out.joinToString("\n").ifBlank { "[]" }
-}
-
-fun getModuleCount(): Int {
-    val result = listModules()
-    runCatching {
-        val array = JSONArray(result)
-        return array.length()
-    }.getOrElse { return 0 }
 }
 
 fun getModuleSize(dir: File): Long {
