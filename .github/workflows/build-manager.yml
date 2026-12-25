@@ -54,7 +54,7 @@ jobs:
             -validity 10000 \
             -storepass "$KEYSTORE_PASSWORD" \
             -keypass "$KEY_PASSWORD" \
-            -dname "CN=MamboSU Local Build" \
+            -dname "CN=HyperSU Local Build" \
             -storetype JKS \
             -keystore fallback-key.jks
 
