@@ -50,11 +50,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.GlobalScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -96,7 +91,6 @@ import me.weishu.kernelsu.ui.util.getSELinuxStatus
 import me.weishu.kernelsu.ui.util.rootAvailable
 
 
-@OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
 @Destination<RootGraph>(start = true)
 @Composable
 fun HomeScreen(navigator: DestinationsNavigator) {
@@ -156,26 +150,6 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                     lkmMode = lkmMode
                 )
 
-                        if (ksuVersion == null && getSELinuxStatus() == "Permissive") {
-                            androidx.compose.material3.Button(
-                                onClick = {
-                                    context.startService(android.content.Intent(context, me.weishu.kernelsu.magica.MagicaService::class.java))
-                                    kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                        kotlinx.coroutines.delay(30000)
-                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                            android.widget.Toast.makeText(context, R.string.jailbreak_timeout, android.widget.Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                },
-                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.error,
-                            contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onError
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.home_jailbreak))
-                    }
-                }
 //            if (ksuVersion != null && !Natives.isLkmMode) {
 //                WarningCard(stringResource(id = R.string.home_gki_warning))
 //            }
@@ -231,15 +205,10 @@ private fun StatusCard(
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     
-    val isJailbreak = Natives.isLateLoadMode
-    val workingMode = if (isJailbreak) {
-        stringResource(R.string.jailbreak_mode)
-    } else {
-        when (lkmMode) {
-            null -> "Legacy"
-            true -> "LKM"
-            else -> "GKI"
-        }
+    val workingMode = when (lkmMode) {
+        null -> "Legacy"
+        true -> "LKM"
+        else -> "GKI"
     }
 
     val statusText = if (ksuVersion != null)
@@ -324,7 +293,7 @@ private fun StatusCard(
                             Box(
                                 modifier = Modifier
                                     .background(
-                                        color = if (isJailbreak) cs.errorContainer else cs.onSecondaryContainer.copy(alpha = 0.15f),
+                                        color = cs.onSecondaryContainer.copy(alpha = 0.15f),
                                         shape = RoundedCornerShape(6.dp)
                                     )
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -332,7 +301,7 @@ private fun StatusCard(
                                 Text(
                                     text = workingMode,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isJailbreak) cs.onErrorContainer else cs.onSecondaryContainer
+                                    color = cs.onSecondaryContainer
                                 )
                             }
                         }
