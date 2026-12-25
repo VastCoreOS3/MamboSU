@@ -52,7 +52,7 @@ android {
     buildToolsVersion = androidBuildToolsVersion
 
     defaultConfig {
-        applicationId = "com.rapli.xxksu"
+        applicationId = "com.rapli.hypersu"
     }
 
     splits {
