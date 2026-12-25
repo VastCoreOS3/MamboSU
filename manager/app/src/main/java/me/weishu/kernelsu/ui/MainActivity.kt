@@ -57,7 +57,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
@@ -70,9 +69,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -147,10 +144,6 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(prefs.getBoolean("enable_floating_navbar", false))
             }
 
-            var dpiScale by remember {
-                mutableFloatStateOf(prefs.getFloat("app_dpi_scale", 1.0f))
-            }
-
             val prefsListener = remember {
                 SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                     if (key == "color_mode" || key == "key_color") {
@@ -158,9 +151,6 @@ class MainActivity : ComponentActivity() {
                     }
                     if (key == "enable_floating_navbar") {
                         isFloatingState = prefs.getBoolean("enable_floating_navbar", false)
-                    }
-                    if (key == "app_dpi_scale") {
-                        dpiScale = prefs.getFloat("app_dpi_scale", 1.0f)
                     }
                 }
             }
@@ -175,285 +165,273 @@ class MainActivity : ComponentActivity() {
             KernelSUTheme(
                 appSettings = appSettingsState.value
             ) {
-                val systemDensity = LocalDensity.current
-                val customDensity = remember(systemDensity, dpiScale) {
-                    Density(
-                        density = systemDensity.density * dpiScale,
-                        fontScale = systemDensity.fontScale * dpiScale
-                    )
-                }
-
-                CompositionLocalProvider(
-                    LocalDensity provides customDensity
-                ) {
-                    val navController = rememberNavController()
-                    LaunchedEffect(intent) {
-                        val uri = intent.data
-                        if (uri?.scheme == "ksu") {
-                            val moduleId = uri.getQueryParameter("id")
-                            if (moduleId != null) {
-                                if (uri.host == "action") {
-                                    navController.navigate(com.ramcosta.composedestinations.generated.destinations.ExecuteModuleActionScreenDestination(moduleId).route)
-                                } else if (uri.host == "webui") {
-                                    val webUiIntent = android.content.Intent(this@MainActivity, me.weishu.kernelsu.ui.webui.WebUIActivity::class.java).apply {
-                                        data = uri
-                                        putExtra("id", moduleId)
-                                    }
-                                    startActivity(webUiIntent)
+                val navController = rememberNavController()
+                LaunchedEffect(intent) {
+                    val uri = intent.data
+                    if (uri?.scheme == "ksu") {
+                        val moduleId = uri.getQueryParameter("id")
+                        if (moduleId != null) {
+                            if (uri.host == "action") {
+                                navController.navigate(com.ramcosta.composedestinations.generated.destinations.ExecuteModuleActionScreenDestination(moduleId).route)
+                            } else if (uri.host == "webui") {
+                                val webUiIntent = android.content.Intent(this@MainActivity, me.weishu.kernelsu.ui.webui.WebUIActivity::class.java).apply {
+                                    data = uri
+                                    putExtra("id", moduleId)
                                 }
+                                startActivity(webUiIntent)
                             }
                         }
                     }
-                    val snackBarHostState = remember { SnackbarHostState() }
+                }
+                val snackBarHostState = remember { SnackbarHostState() }
 
-                    val bottomBarRoutes = remember {
-                        BottomBarDestination.entries.map { it.direction.route }.toSet()
-                    }
+                val bottomBarRoutes = remember {
+                    BottomBarDestination.entries.map { it.direction.route }.toSet()
+                }
 
-                    val navigator = navController.rememberDestinationsNavigator()
-                    val currentBackStackEntry by navController.currentBackStackEntryAsState()
-                    val visibleEntries by navController.visibleEntries.collectAsState()
-                    val currentRoute = currentBackStackEntry?.destination?.route
-                    val topVisibleRoute = visibleEntries.lastOrNull()?.destination?.route
-                    val showBottomBar = currentRoute in bottomBarRoutes && (topVisibleRoute == null || topVisibleRoute in bottomBarRoutes)
+                val navigator = navController.rememberDestinationsNavigator()
+                val currentBackStackEntry by navController.currentBackStackEntryAsState()
+                val visibleEntries by navController.visibleEntries.collectAsState()
+                val currentRoute = currentBackStackEntry?.destination?.route
+                val topVisibleRoute = visibleEntries.lastOrNull()?.destination?.route
+                val showBottomBar = currentRoute in bottomBarRoutes && (topVisibleRoute == null || topVisibleRoute in bottomBarRoutes)
 
-                    val isScrollingDown = remember { mutableStateOf(false) }
+                val isScrollingDown = remember { mutableStateOf(false) }
 
-                    LaunchedEffect(currentRoute) {
-                        isScrollingDown.value = false
-                    }
+                LaunchedEffect(currentRoute) {
+                    isScrollingDown.value = false
+                }
 
-                    val nestedScrollConnection = remember {
-                        object : NestedScrollConnection {
-                            var scrollAccumulator = 0f
+                val nestedScrollConnection = remember {
+                    object : NestedScrollConnection {
+                        var scrollAccumulator = 0f
 
-                            override fun onPreScroll(
-                                available: Offset,
-                                source: NestedScrollSource
-                            ): Offset {
-                                if (available.y > 0f) {
-                                    if (scrollAccumulator < 0f) {
-                                        scrollAccumulator = 0f
-                                    }
-                                    scrollAccumulator = (scrollAccumulator + available.y).coerceIn(0f, 200f)
-                                    if (scrollAccumulator > 20f) {
-                                        isScrollingDown.value = false
-                                        scrollAccumulator = 0f
-                                    }
+                        override fun onPreScroll(
+                            available: Offset,
+                            source: NestedScrollSource
+                        ): Offset {
+                            if (available.y > 0f) {
+                                if (scrollAccumulator < 0f) {
+                                    scrollAccumulator = 0f
                                 }
-                                return Offset.Zero
-                            }
-
-                            override fun onPostScroll(
-                                consumed: Offset,
-                                available: Offset,
-                                source: NestedScrollSource
-                            ): Offset {
-                                if (consumed.y < 0f) {
-                                    if (scrollAccumulator > 0f) {
-                                        scrollAccumulator = 0f
-                                    }
-                                    scrollAccumulator = (scrollAccumulator + consumed.y).coerceIn(-200f, 0f)
-                                    if (scrollAccumulator < -80f) {
-                                        isScrollingDown.value = true
-                                        scrollAccumulator = 0f
-                                    }
-                                } else if (consumed.y > 0f || available.y > 0f) {
+                                scrollAccumulator = (scrollAccumulator + available.y).coerceIn(0f, 200f)
+                                if (scrollAccumulator > 20f) {
                                     isScrollingDown.value = false
                                     scrollAccumulator = 0f
                                 }
-                                return Offset.Zero
                             }
+                            return Offset.Zero
+                        }
+
+                        override fun onPostScroll(
+                            consumed: Offset,
+                            available: Offset,
+                            source: NestedScrollSource
+                        ): Offset {
+                            if (consumed.y < 0f) {
+                                if (scrollAccumulator > 0f) {
+                                    scrollAccumulator = 0f
+                                }
+                                scrollAccumulator = (scrollAccumulator + consumed.y).coerceIn(-200f, 0f)
+                                if (scrollAccumulator < -80f) {
+                                    isScrollingDown.value = true
+                                    scrollAccumulator = 0f
+                                }
+                            } else if (consumed.y > 0f || available.y > 0f) {
+                                isScrollingDown.value = false
+                                scrollAccumulator = 0f
+                            }
+                            return Offset.Zero
                         }
                     }
+                }
 
-                    val homeDestination = BottomBarDestination.entries.firstOrNull()
-                    val startRoute = homeDestination?.direction?.route
+                val homeDestination = BottomBarDestination.entries.firstOrNull()
+                val startRoute = homeDestination?.direction?.route
 
-                    if (homeDestination != null && startRoute != null) {
-                        BackHandler(enabled = currentRoute != startRoute && currentRoute in bottomBarRoutes) {
-                            navigator.navigate(homeDestination.direction) {
-                                popUpTo(NavGraphs.root) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
+                if (homeDestination != null && startRoute != null) {
+                    BackHandler(enabled = currentRoute != startRoute && currentRoute in bottomBarRoutes) {
+                        navigator.navigate(homeDestination.direction) {
+                            popUpTo(NavGraphs.root) {
+                                saveState = true
                             }
+                            launchSingleTop = true
+                            restoreState = true
                         }
                     }
+                }
 
-                    LaunchedEffect(zipUri) {
-                        if (!zipUri.isNullOrEmpty()) {
-                            if (!isAnyKernel && zipUri.size == 1) {
-                                val script = withContext(Dispatchers.IO) {
-                                    ScriptRepository.peekOneshot(zipUri.first())
-                                }
-                                if (script != null) {
-                                    navigator.navigate(
-                                        ScriptRunScreenDestination(
-                                            ScriptRunArg(
-                                                uri = zipUri.first(),
-                                                offerInstall = true,
-                                                displayName = script.name,
-                                            )
+                LaunchedEffect(zipUri) {
+                    if (!zipUri.isNullOrEmpty()) {
+                        if (!isAnyKernel && zipUri.size == 1) {
+                            val script = withContext(Dispatchers.IO) {
+                                ScriptRepository.peekOneshot(zipUri.first())
+                            }
+                            if (script != null) {
+                                navigator.navigate(
+                                    ScriptRunScreenDestination(
+                                        ScriptRunArg(
+                                            uri = zipUri.first(),
+                                            offerInstall = true,
+                                            displayName = script.name,
                                         )
                                     )
-                                    return@LaunchedEffect
-                                }
+                                )
+                                return@LaunchedEffect
                             }
-                            val flashIt = if (isAnyKernel) {
-                                FlashIt.FlashAnyKernel(zipUri.first())
+                        }
+                        val flashIt = if (isAnyKernel) {
+                            FlashIt.FlashAnyKernel(zipUri.first())
+                        } else {
+                            FlashIt.FlashModules(zipUri)
+                        }
+                        navigator.navigate(
+                            FlashScreenDestination(flashIt)
+                        )
+                    }
+                }
+
+                val configuration = LocalConfiguration.current
+                val defaultTransitions = object : NavHostAnimatedDestinationStyle() {
+                    override val enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+                        {
+                            if (targetState.destination.route !in bottomBarRoutes) {
+                                slideInHorizontally(
+                                    initialOffsetX = { fullWidth -> fullWidth },
+                                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
+                                ) + fadeIn(animationSpec = tween(300))
                             } else {
-                                FlashIt.FlashModules(zipUri)
+                                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                                        scaleIn(
+                                            initialScale = 0.92f,
+                                            animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f)
+                                        )
                             }
-                            navigator.navigate(
-                                FlashScreenDestination(flashIt)
-                            )
                         }
-                    }
 
-                    val configuration = LocalConfiguration.current
-                    val defaultTransitions = object : NavHostAnimatedDestinationStyle() {
-                        override val enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-                            {
-                                if (targetState.destination.route !in bottomBarRoutes) {
-                                    slideInHorizontally(
-                                        initialOffsetX = { fullWidth -> fullWidth },
-                                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
-                                    ) + fadeIn(animationSpec = tween(300))
-                                } else {
-                                    fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
-                                            scaleIn(
-                                                initialScale = 0.92f,
-                                                animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f)
-                                            )
-                                }
+                    override val exitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+                        {
+                            if (initialState.destination.route in bottomBarRoutes && targetState.destination.route !in bottomBarRoutes) {
+                                slideOutHorizontally(
+                                    targetOffsetX = { fullWidth -> -(fullWidth / 3) },
+                                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
+                                ) + fadeOut(animationSpec = tween(300))
+                            } else {
+                                fadeOut(animationSpec = tween(200)) + scaleOut(
+                                    targetScale = 0.96f,
+                                    animationSpec = tween(200)
+                                )
                             }
+                        }
 
-                        override val exitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-                            {
-                                if (initialState.destination.route in bottomBarRoutes && targetState.destination.route !in bottomBarRoutes) {
-                                    slideOutHorizontally(
-                                        targetOffsetX = { fullWidth -> -(fullWidth / 3) },
-                                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
-                                    ) + fadeOut(animationSpec = tween(300))
-                                } else {
-                                    fadeOut(animationSpec = tween(200)) + scaleOut(
-                                        targetScale = 0.96f,
-                                        animationSpec = tween(200)
+                    override val popEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+                        {
+                            if (targetState.destination.route in bottomBarRoutes) {
+                                slideInHorizontally(
+                                    initialOffsetX = { fullWidth -> -(fullWidth / 3) },
+                                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
+                                ) + fadeIn(animationSpec = tween(300))
+                            } else {
+                                fadeIn(animationSpec = tween(220)) + scaleIn(
+                                    initialScale = 0.96f,
+                                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f)
+                                )
+                            }
+                        }
+
+                    override val popExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+                        {
+                            if (initialState.destination.route !in bottomBarRoutes) {
+                                slideOutHorizontally(
+                                    targetOffsetX = { fullWidth -> fullWidth },
+                                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
+                                ) + fadeOut(animationSpec = tween(300))
+                            } else {
+                                fadeOut(animationSpec = tween(200))
+                            }
+                        }
+                }
+
+                Scaffold(
+                    bottomBar = {
+                        if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT && !isFloatingState) {
+                            AnimatedVisibility(
+                                visible = showBottomBar,
+                                enter = slideInVertically(
+                                    initialOffsetY = { it },
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
                                     )
-                                }
-                            }
-
-                        override val popEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-                            {
-                                if (targetState.destination.route in bottomBarRoutes) {
-                                    slideInHorizontally(
-                                        initialOffsetX = { fullWidth -> -(fullWidth / 3) },
-                                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
-                                    ) + fadeIn(animationSpec = tween(300))
-                                } else {
-                                    fadeIn(animationSpec = tween(220)) + scaleIn(
-                                        initialScale = 0.96f,
-                                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f)
+                                ) + expandVertically(
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
                                     )
-                                }
-                            }
-
-                        override val popExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-                            {
-                                if (initialState.destination.route !in bottomBarRoutes) {
-                                    slideOutHorizontally(
-                                        targetOffsetX = { fullWidth -> fullWidth },
-                                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f)
-                                    ) + fadeOut(animationSpec = tween(300))
-                                } else {
-                                    fadeOut(animationSpec = tween(200))
-                                }
-                            }
-                    }
-
-                    Scaffold(
-                        bottomBar = {
-                            if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT && !isFloatingState) {
-                                AnimatedVisibility(
-                                    visible = showBottomBar,
-                                    enter = slideInVertically(
-                                        initialOffsetY = { it },
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    ) + expandVertically(
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    ),
-                                    exit = slideOutVertically(
-                                        targetOffsetY = { it },
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    ) + shrinkVertically(
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
+                                ),
+                                exit = slideOutVertically(
+                                    targetOffsetY = { it },
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
                                     )
-                                ) {
-                                    BottomBar(navController, isFloating = false)
-                                }
+                                ) + shrinkVertically(
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            ) {
+                                BottomBar(navController, isFloating = false)
                             }
-                        },
-                        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-                    ) { innerPadding ->
-                        CompositionLocalProvider(
-                            LocalSnackbarHost provides snackBarHostState,
-                            LocalBottomBarScrollDown provides isScrollingDown,
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
+                        }
+                    },
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                ) { innerPadding ->
+                    CompositionLocalProvider(
+                        LocalSnackbarHost provides snackBarHostState,
+                        LocalBottomBarScrollDown provides isScrollingDown,
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
 
-                                if (showBottomBar && configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && !isFloatingState) {
-                                    Row(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))) {
-                                        SideBar(navController = navController, modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top)))
-                                        DestinationsNavHost(
-                                            modifier = Modifier.weight(1f).padding(innerPadding),
-                                            navGraph = NavGraphs.root,
-                                            navController = navController,
-                                            defaultTransitions = defaultTransitions
-                                        )
-                                    }
-                                } else {
+                            if (showBottomBar && configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && !isFloatingState) {
+                                Row(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))) {
+                                    SideBar(navController = navController, modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top)))
                                     DestinationsNavHost(
-                                        modifier = Modifier.padding(innerPadding),
+                                        modifier = Modifier.weight(1f).padding(innerPadding),
                                         navGraph = NavGraphs.root,
                                         navController = navController,
                                         defaultTransitions = defaultTransitions
                                     )
                                 }
+                            } else {
+                                DestinationsNavHost(
+                                    modifier = Modifier.padding(innerPadding),
+                                    navGraph = NavGraphs.root,
+                                    navController = navController,
+                                    defaultTransitions = defaultTransitions
+                                )
+                            }
 
-                                Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-                                    AnimatedVisibility(
-                                        visible = showBottomBar && isFloatingState && !isScrollingDown.value,
-                                        enter = slideInVertically(
-                                            initialOffsetY = { it * 2 },
-                                            animationSpec = spring(
-                                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                                stiffness = Spring.StiffnessLow
-                                            )
-                                        ) + fadeIn(tween(400)),
-                                        exit = slideOutVertically(
-                                            targetOffsetY = { it * 2 },
-                                            animationSpec = spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessLow
-                                            )
-                                        ) + fadeOut(tween(400))
-                                    ) {
-                                        BottomBar(navController, isFloating = true)
-                                    }
+                            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                                AnimatedVisibility(
+                                    visible = showBottomBar && isFloatingState && !isScrollingDown.value,
+                                    enter = slideInVertically(
+                                        initialOffsetY = { it * 2 },
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioLowBouncy,
+                                            stiffness = Spring.StiffnessLow
+                                        )
+                                    ) + fadeIn(tween(400)),
+                                    exit = slideOutVertically(
+                                        targetOffsetY = { it * 2 },
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessLow
+                                        )
+                                    ) + fadeOut(tween(400))
+                                ) {
+                                    BottomBar(navController, isFloating = true)
                                 }
                             }
                         }
