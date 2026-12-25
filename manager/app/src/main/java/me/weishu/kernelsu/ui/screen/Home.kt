@@ -456,6 +456,8 @@ private fun InfoCard() {
             }
 
             Column {
+                Spacer(Modifier.height(16.dp))
+
                 InfoCardItem(
                     label = "OS 版本",
                     content = Build.VERSION.INCREMENTAL.ifBlank { "-" },
