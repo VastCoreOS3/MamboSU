@@ -52,7 +52,7 @@ android {
     buildToolsVersion = androidBuildToolsVersion
 
     defaultConfig {
-        applicationId = "com.rapli.mambosu"
+        applicationId = "com.rapli.hypersu"
     }
 
     buildTypes {
@@ -96,7 +96,7 @@ android {
     applicationVariants.all {
         outputs.forEach {
             val output = it as BaseVariantOutputImpl
-            output.outputFileName = "MamboSU_${managerVersionName}_${managerVersionCode}-$name.apk"
+            output.outputFileName = "HyperSU_${managerVersionName}_${managerVersionCode}-$name.apk"
         }
         kotlin.sourceSets {
             getByName(name) {
