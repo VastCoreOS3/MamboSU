@@ -15,7 +15,7 @@ $(info -- MDIR: $(MDIR))
 # compliant to last upstream kernel change as of 2a60b28
 CFLAGS_ksu.o += -DKSU_VERSION=32733
 
-KSU_PACKAGE_NAME := com.rapli.mambosu
+KSU_PACKAGE_NAME := com.rapli.hypersu
 KSU_EXPECTED_SIZE := 0x316
 KSU_EXPECTED_HASH := 559db72df34733ec66c248ec1cabc7dbc9c53d33b1c5eede36d38e37f06e800c
 
