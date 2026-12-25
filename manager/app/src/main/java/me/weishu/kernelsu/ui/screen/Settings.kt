@@ -840,26 +840,6 @@ fun SettingScreen(navigator: DestinationsNavigator) {
                                         enableWebDebugging = it
                                     }
                                 )
-                            },
-                            {
-                                var autoJailbreak by rememberSaveable { mutableStateOf(prefs.getBoolean("auto_jailbreak", false)) }
-                                ExpressiveSwitchItem(
-                                    icon = Icons.Filled.Security,
-                                    title = stringResource(id = R.string.settings_auto_jailbreak),
-                                    summary = stringResource(id = R.string.settings_auto_jailbreak_summary),
-                                    checked = autoJailbreak,
-                                    onCheckedChange = {
-                                        autoJailbreak = it
-                                        prefs.edit().putBoolean("auto_jailbreak", it).apply()
-                                        try {
-                                            val component = android.content.ComponentName(context, me.weishu.kernelsu.magica.BootCompletedReceiver::class.java)
-                                            val state = if (it) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                                            context.packageManager.setComponentEnabledSetting(component, state, android.content.pm.PackageManager.DONT_KILL_APP)
-                                        } catch (e: Exception) {
-                                            android.util.Log.e("Settings", "Failed to toggle Auto Jailbreak", e)
-                                        }
-                                    }
-                                )
                             }
                         )
                     )
