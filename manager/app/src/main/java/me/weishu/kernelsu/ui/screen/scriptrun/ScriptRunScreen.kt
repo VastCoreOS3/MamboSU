@@ -148,7 +148,7 @@ fun ScriptRunScreen(navigator: DestinationsNavigator, arg: ScriptRunArg) {
                     if (state.phase == ScriptRunPhase.FINISHED) {
                         IconButton(onClick = {
                             val stamp = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault()).format(Date())
-                            saveLog.launch("MamboSU_script_log_$stamp.log")
+                            saveLog.launch("HyperSU_script_log_$stamp.log")
                         }) {
                             Icon(Icons.Filled.Save, contentDescription = stringResource(R.string.save_log))
                         }
