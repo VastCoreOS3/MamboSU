@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.core.content.pm.PackageInfoCompat
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.InstallScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -154,8 +153,7 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                 StatusCard(
                     kernelVersion = kernelVersion,
                     ksuVersion = ksuVersion,
-                    lkmMode = lkmMode,
-                    onClickInstall = { navigator.navigate(InstallScreenDestination) }
+                    lkmMode = lkmMode
                 )
 
                         if (ksuVersion == null && getSELinuxStatus() == "Permissive") {
@@ -229,7 +227,6 @@ private fun StatusCard(
     kernelVersion: KernelVersion,
     ksuVersion: Int?,
     lkmMode: Boolean?,
-    onClickInstall: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -278,7 +275,6 @@ private fun StatusCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clickable { onClickInstall() }
             ) {
                 if (headerImageUri != null) {
                     AsyncImage(
@@ -343,7 +339,7 @@ private fun StatusCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (ksuVersion != null) "Version: $ksuVersion" else stringResource(R.string.home_click_to_install),
+                        text = if (ksuVersion != null) "Version: $ksuVersion" else "未检测到 KernelSU",
                         style = bodyStyle,
                         color = cs.onSecondaryContainer.copy(alpha = 0.8f)
                     )
