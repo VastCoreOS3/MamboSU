@@ -55,6 +55,15 @@ android {
         applicationId = "com.rapli.hypersu"
     }
 
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -96,7 +105,12 @@ android {
     applicationVariants.all {
         outputs.forEach {
             val output = it as BaseVariantOutputImpl
-            output.outputFileName = "HyperSU_${managerVersionName}_${managerVersionCode}-$name.apk"
+            val abi = output.getFilter("ABI")
+            output.outputFileName = if (abi.isNullOrBlank()) {
+                "HyperSU_${managerVersionName}_${managerVersionCode}-$name.apk"
+            } else {
+                "HyperSU_${managerVersionName}_${managerVersionCode}-$abi.apk"
+            }
         }
         kotlin.sourceSets {
             getByName(name) {
