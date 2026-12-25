@@ -232,7 +232,6 @@ private fun TopBar(
     val context = LocalContext.current
     val isOfficialEnabled = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("enable_official_launcher", false) }
     val appNameId = if (isOfficialEnabled) R.string.app_name else R.string.app_name_mambo
-    val managerVersion = remember { getManagerVersion(context) }
 
     TopAppBar(
         title = {
@@ -241,11 +240,6 @@ private fun TopBar(
                     text = stringResource(appNameId),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = "${managerVersion.first} (${managerVersion.second})",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
