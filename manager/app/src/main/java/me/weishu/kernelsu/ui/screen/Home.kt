@@ -73,6 +73,7 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.KeyboardCommandKey
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.asPaddingValues
@@ -455,6 +456,12 @@ private fun InfoCard() {
             }
 
             Column {
+                InfoCardItem(
+                    label = "OS 版本",
+                    content = Build.VERSION.INCREMENTAL.ifBlank { "-" },
+                    icon = Icons.Filled.Smartphone,
+                )
+
                 if (hookMode.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
 
@@ -469,7 +476,7 @@ private fun InfoCard() {
 
                 InfoCardItem(
                     label = stringResource(R.string.home_android),
-                    content = "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+                    content = "${Build.VERSION.RELEASE} | Android 安全更新：${Build.VERSION.SECURITY_PATCH}",
                     icon = Icons.Filled.Android,
                 )
 
