@@ -1,0 +1,79 @@
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/Settings.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/Settings.kt
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/Settings.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/Settings.kt
+@@ -414,6 +414,16 @@ fun SettingScreen(navigator: DestinationsNavigator) {
+                     value = getFeatureStatus("avc_spoof")
+                 }
+ 
++                val suStatus by produceState(initialValue = "") {
++                    value = getFeatureStatus("su_compat")
++                }
++                val shellSuStatus by produceState(initialValue = "") {
++                    value = getFeatureStatus("shell_su_adb_only")
++                }
++                val umountStatus by produceState(initialValue = "") {
++                    value = getFeatureStatus("kernel_umount")
++                }
++
+                 val adbRootStatus by me.weishu.kernelsu.ui.util.AdbRootManager.adbRootStatus.collectAsState()
+                 val adbRootState by me.weishu.kernelsu.ui.util.AdbRootManager.adbRootState.collectAsState()
+ 
+@@ -436,7 +446,7 @@ fun SettingScreen(navigator: DestinationsNavigator) {
+                         )
+                     }
+ 
+-                    if (adbRootState != null) {
++                    if (adbRootState != null && (adbRootStatus == "supported" || adbRootStatus == "forced")) {
+                         add {
+                             val adbRootSummary = when (adbRootStatus) {
+                                 "unsupported" -> stringResource(id = R.string.feature_status_unsupported_summary)
+@@ -458,7 +468,7 @@ fun SettingScreen(navigator: DestinationsNavigator) {
+                         }
+                     }
+ 
+-                    add {
++                    if (suStatus == "supported" || suStatus == "forced") add {
+                         val currentSuEnabled = remember { Natives.isSuEnabled() }
+                         var suCompatMode by rememberSaveable { mutableIntStateOf(if (!currentSuEnabled) 1 else 0) }
+                         val suPersistValue by produceState(initialValue = null as Long?) {
+@@ -469,9 +479,6 @@ fun SettingScreen(navigator: DestinationsNavigator) {
+                                 suCompatMode = if (v == 0L) 2 else if (!currentSuEnabled) 1 else 0
+                             }
+                         }
+-                        val suStatus by produceState(initialValue = "") {
+-                            value = getFeatureStatus("su_compat")
+-                        }
+                         val suSummary = when (suStatus) {
+                             "unsupported" -> stringResource(id = R.string.feature_status_unsupported_summary)
+                             "managed" -> stringResource(id = R.string.feature_status_managed_summary)
+@@ -509,10 +516,7 @@ fun SettingScreen(navigator: DestinationsNavigator) {
+                         )
+                     }
+ 
+-                    add {
+-                        val shellSuStatus by produceState(initialValue = "") {
+-                            value = getFeatureStatus("shell_su_adb_only")
+-                        }
++                    if (shellSuStatus == "supported" || shellSuStatus == "forced") add {
+                         val shellSuValue by produceState(initialValue = null as Long?) {
+                             value = getFeatureValue("shell_su_adb_only")
+                         }
+@@ -549,7 +553,7 @@ fun SettingScreen(navigator: DestinationsNavigator) {
+                         )
+                     }
+ 
+-                    add {
++                    if (umountStatus == "supported" || umountStatus == "forced") add {
+                         val currentUmountEnabled = remember { Natives.isKernelUmountEnabled() }
+                         var kernelUmountMode by rememberSaveable { mutableIntStateOf(if (!currentUmountEnabled) 1 else 0) }
+                         val umountPersistValue by produceState(initialValue = null as Long?) {
+@@ -560,9 +564,6 @@ fun SettingScreen(navigator: DestinationsNavigator) {
+                                 kernelUmountMode = if (v == 0L) 2 else if (!currentUmountEnabled) 1 else 0
+                             }
+                         }
+-                        val umountStatus by produceState(initialValue = "") {
+-                            value = getFeatureStatus("kernel_umount")
+-                        }
+                         val umountSummary = when (umountStatus) {
+                             "unsupported" -> stringResource(id = R.string.feature_status_unsupported_summary)
+                             "managed" -> stringResource(id = R.string.feature_status_managed_summary)

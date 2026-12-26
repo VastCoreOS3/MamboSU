@@ -1,0 +1,31 @@
+name: apply-settings-patch
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/tmp/settings.patch'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Apply patch
+        run: git apply --verbose .github/tmp/settings.patch
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q .github/tmp
+          git rm -q .github/workflows/apply-settings-patch.yml
+          git add -A
+          git commit -m "refactor: 设置页按内核能力隐藏不支持的功能项"
+          git push origin HEAD:master
