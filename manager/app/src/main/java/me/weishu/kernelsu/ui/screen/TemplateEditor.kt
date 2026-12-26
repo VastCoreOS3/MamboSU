@@ -31,7 +31,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,12 +41,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -74,17 +71,7 @@ fun TemplateEditorScreen(
     readOnly: Boolean = true,
 ) {
     val context = LocalContext.current
-    
-    val prefs = remember { context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
-    val dpiScale = 1.0f
 
-    val systemDensity = LocalDensity.current
-    val customDensity = remember(systemDensity, dpiScale) {
-        Density(
-            density = systemDensity.density * dpiScale,
-            fontScale = systemDensity.fontScale * dpiScale
-        )
-    }
 
     val isCreation = initialTemplate.id.isBlank()
     val autoSave = !isCreation
@@ -96,101 +83,99 @@ fun TemplateEditorScreen(
         navigator.navigateBack(result = !readOnly)
     }
 
-    CompositionLocalProvider(LocalDensity provides customDensity) {
-        Scaffold(
-            topBar = {
-                val author = if (initialTemplate.author.isNotEmpty()) "@${initialTemplate.author}" else ""
-                val readOnlyHint = if (readOnly) " - ${stringResource(id = R.string.app_profile_template_readonly)}" else ""
-                val titleSummary = "${initialTemplate.id}$author$readOnlyHint"
-                val saveTemplateFailed = stringResource(id = R.string.app_profile_template_save_failed)
+    Scaffold(
+        topBar = {
+            val author = if (initialTemplate.author.isNotEmpty()) "@${initialTemplate.author}" else ""
+            val readOnlyHint = if (readOnly) " - ${stringResource(id = R.string.app_profile_template_readonly)}" else ""
+            val titleSummary = "${initialTemplate.id}$author$readOnlyHint"
+            val saveTemplateFailed = stringResource(id = R.string.app_profile_template_save_failed)
 
-                TopBar(
-                    title = if (isCreation) stringResource(R.string.app_profile_template_create)
-                    else if (readOnly) stringResource(R.string.app_profile_template_view)
-                    else stringResource(R.string.app_profile_template_edit),
-                    readOnly = readOnly,
-                    summary = titleSummary,
-                    onBack = dropUnlessResumed { navigator.navigateBack(result = !readOnly) },
-                    onDelete = {
-                        if (deleteAppProfileTemplate(template.id)) {
-                            navigator.navigateBack(result = true)
-                        }
-                    },
-                    onSave = {
-                        if (saveTemplate(template, isCreation)) {
-                            navigator.navigateBack(result = true)
-                        } else {
-                            Toast.makeText(context, saveTemplateFailed, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    scrollBehavior = scrollBehavior
-                )
-            },
-            contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-        ) { innerPadding ->
-            Column(
+            TopBar(
+                title = if (isCreation) stringResource(R.string.app_profile_template_create)
+                else if (readOnly) stringResource(R.string.app_profile_template_view)
+                else stringResource(R.string.app_profile_template_edit),
+                readOnly = readOnly,
+                summary = titleSummary,
+                onBack = dropUnlessResumed { navigator.navigateBack(result = !readOnly) },
+                onDelete = {
+                    if (deleteAppProfileTemplate(template.id)) {
+                        navigator.navigateBack(result = true)
+                    }
+                },
+                onSave = {
+                    if (saveTemplate(template, isCreation)) {
+                        navigator.navigateBack(result = true)
+                    } else {
+                        Toast.makeText(context, saveTemplateFailed, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
+        },
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .verticalScroll(rememberScrollState())
+                .pointerInteropFilter { readOnly }
+        ) {
+            androidx.compose.material3.OutlinedCard(
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
-                    .pointerInteropFilter { readOnly }
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                colors = androidx.compose.material3.CardDefaults.outlinedCardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
             ) {
-                androidx.compose.material3.OutlinedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = androidx.compose.material3.CardDefaults.outlinedCardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
-                ) {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        if (isCreation) {
-                            var errorHint by remember { mutableStateOf("") }
-                            val idConflictError = stringResource(id = R.string.app_profile_template_id_exist)
-                            val idInvalidError = stringResource(id = R.string.app_profile_template_id_invalid)
-                            
-                            TextEdit(
-                                label = stringResource(id = R.string.app_profile_template_id),
-                                text = template.id,
-                                errorHint = errorHint,
-                                isError = errorHint.isNotEmpty()
-                            ) { value ->
-                                errorHint = if (isTemplateExist(value)) idConflictError
-                                else if (!isValidTemplateId(value)) idInvalidError
-                                else ""
-                                template = template.copy(id = value)
-                            }
-                        }
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    if (isCreation) {
+                        var errorHint by remember { mutableStateOf("") }
+                        val idConflictError = stringResource(id = R.string.app_profile_template_id_exist)
+                        val idInvalidError = stringResource(id = R.string.app_profile_template_id_invalid)
 
-                        TextEdit(label = stringResource(id = R.string.app_profile_template_name), text = template.name) { value ->
-                            template.copy(name = value).run {
-                                if (autoSave && saveTemplate(this)) template = this
-                                else if (!autoSave) template = this
-                            }
-                        }
-                        
-                        TextEdit(label = stringResource(id = R.string.app_profile_template_description), text = template.description) { value ->
-                            template.copy(description = value).run {
-                                if (autoSave && saveTemplate(this)) template = this
-                                else if (!autoSave) template = this
-                            }
+                        TextEdit(
+                            label = stringResource(id = R.string.app_profile_template_id),
+                            text = template.id,
+                            errorHint = errorHint,
+                            isError = errorHint.isNotEmpty()
+                        ) { value ->
+                            errorHint = if (isTemplateExist(value)) idConflictError
+                            else if (!isValidTemplateId(value)) idInvalidError
+                            else ""
+                            template = template.copy(id = value)
                         }
                     }
-                }
 
-                RootProfileConfig(
-                    fixedName = true,
-                    profile = toNativeProfile(template),
-                    onProfileChange = {
-                        template.copy(
-                            uid = it.uid, gid = it.gid, groups = it.groups,
-                            capabilities = it.capabilities, context = it.context,
-                            namespace = it.namespace, rules = it.rules.split("\n")
-                        ).run {
+                    TextEdit(label = stringResource(id = R.string.app_profile_template_name), text = template.name) { value ->
+                        template.copy(name = value).run {
                             if (autoSave && saveTemplate(this)) template = this
                             else if (!autoSave) template = this
                         }
                     }
-                )
+
+                    TextEdit(label = stringResource(id = R.string.app_profile_template_description), text = template.description) { value ->
+                        template.copy(description = value).run {
+                            if (autoSave && saveTemplate(this)) template = this
+                            else if (!autoSave) template = this
+                        }
+                    }
+                }
             }
+
+            RootProfileConfig(
+                fixedName = true,
+                profile = toNativeProfile(template),
+                onProfileChange = {
+                    template.copy(
+                        uid = it.uid, gid = it.gid, groups = it.groups,
+                        capabilities = it.capabilities, context = it.context,
+                        namespace = it.namespace, rules = it.rules.split("\n")
+                    ).run {
+                        if (autoSave && saveTemplate(this)) template = this
+                        else if (!autoSave) template = this
+                    }
+                }
+            )
         }
     }
 }
