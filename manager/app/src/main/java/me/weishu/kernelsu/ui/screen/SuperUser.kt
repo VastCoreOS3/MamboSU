@@ -6,11 +6,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import android.content.Context
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.shrinkVertically
@@ -38,8 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -96,17 +90,7 @@ fun SuperUserScreen(
     val context = LocalContext.current
     val viewModel = viewModel<SuperUserViewModel>()
     val scope = rememberCoroutineScope()
-    
-    val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    val dpiScale = 1.0f
 
-    val systemDensity = LocalDensity.current
-    val customDensity = remember(systemDensity, dpiScale) {
-        Density(
-            density = systemDensity.density * dpiScale,
-            fontScale = systemDensity.fontScale * dpiScale
-        )
-    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     val listState = rememberLazyListState()
@@ -140,141 +124,139 @@ fun SuperUserScreen(
 
     val visibleGroups = remember(viewModel.appList) { buildGroups(viewModel.appList) }
 
-    CompositionLocalProvider(LocalDensity provides customDensity) {
-        Scaffold(
-            modifier = Modifier.pullToRefresh(
-                state = pullToRefreshState,
-                isRefreshing = viewModel.isRefreshing,
-                onRefresh = onRefresh,
-            ),
-            topBar = {
-                SearchAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.superuser),
-                            fontWeight = FontWeight.Bold
+    Scaffold(
+        modifier = Modifier.pullToRefresh(
+            state = pullToRefreshState,
+            isRefreshing = viewModel.isRefreshing,
+            onRefresh = onRefresh,
+        ),
+        topBar = {
+            SearchAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.superuser),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                searchText = viewModel.search,
+                onSearchTextChange = { viewModel.search = it },
+                onClearClick = { viewModel.search = TextFieldValue("") },
+                actionsContent = {
+                    IconButton(onClick = { navigator.navigate(SulogScreenDestination) }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Article,
+                            contentDescription = stringResource(R.string.settings_sulog)
                         )
-                    },
-                    searchText = viewModel.search,
-                    onSearchTextChange = { viewModel.search = it },
-                    onClearClick = { viewModel.search = TextFieldValue("") },
-                    actionsContent = {
-                        IconButton(onClick = { navigator.navigate(SulogScreenDestination) }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Article,
-                                contentDescription = stringResource(R.string.settings_sulog)
-                            )
-                        }
-                    },
-                    dropdownContent = {
-                        var showDropdown by remember { mutableStateOf(false) }
+                    }
+                },
+                dropdownContent = {
+                    var showDropdown by remember { mutableStateOf(false) }
 
-                        IconButton(onClick = { showDropdown = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.MoreVert,
-                                contentDescription = stringResource(id = R.string.settings)
-                            )
-                            DropdownMenu(
-                                expanded = showDropdown,
-                                onDismissRequest = { showDropdown = false }
-                            ) {
-                                DropdownMenuItem(text = {
-                                    Text(stringResource(R.string.refresh))
-                                }, onClick = {
-                                    scope.launch {
-                                        viewModel.loadAppList()
-                                        listState.scrollToItem(0)
-                                    }
-                                    showDropdown = false
-                                })
-                                DropdownMenuItem(text = {
-                                    Text(
-                                        if (viewModel.showSystemApps) stringResource(R.string.hide_system_apps)
-                                        else stringResource(R.string.show_system_apps)
-                                    )
-                                }, onClick = {
-                                    viewModel.updateShowSystemApps(!viewModel.showSystemApps)
-                                    showDropdown = false
-                                })
+                    IconButton(onClick = { showDropdown = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(id = R.string.settings)
+                        )
+                        DropdownMenu(
+                            expanded = showDropdown,
+                            onDismissRequest = { showDropdown = false }
+                        ) {
                             DropdownMenuItem(text = {
-                                Text(stringResource(R.string.show_only_primary_user_apps))
+                                Text(stringResource(R.string.refresh))
                             }, onClick = {
-                                viewModel.updateShowOnlyPrimaryUserApps(!viewModel.showOnlyPrimaryUserApps)
+                                scope.launch {
+                                    viewModel.loadAppList()
+                                    listState.scrollToItem(0)
+                                }
                                 showDropdown = false
-                            }, leadingIcon = {
-                                androidx.compose.material3.Checkbox(
-                                    checked = viewModel.showOnlyPrimaryUserApps,
-                                    onCheckedChange = null
-                                )
                             })
-                            }
-                        }
-                    },
-                    scrollBehavior = scrollBehavior
-                )
-            },
-            contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-        ) { innerPadding ->
-            Box(modifier = Modifier.padding(innerPadding)) {
-                val expandedSearchUids = remember { mutableStateOf(setOf<Int>()) }
-                val isSearching = viewModel.search.text.isNotEmpty()
-
-                ExpressiveLazyList(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    items = visibleGroups,
-                ) { group ->
-                    val expanded = isSearching || expandedSearchUids.value.contains(group.uid)
-                    val onToggleExpand = {
-                        if (group.apps.size > 1) {
-                            expandedSearchUids.value = if (expandedSearchUids.value.contains(group.uid)) {
-                                expandedSearchUids.value - group.uid
-                            } else {
-                                expandedSearchUids.value + group.uid
-                            }
+                            DropdownMenuItem(text = {
+                                Text(
+                                    if (viewModel.showSystemApps) stringResource(R.string.hide_system_apps)
+                                    else stringResource(R.string.show_system_apps)
+                                )
+                            }, onClick = {
+                                viewModel.updateShowSystemApps(!viewModel.showSystemApps)
+                                showDropdown = false
+                            })
+                        DropdownMenuItem(text = {
+                            Text(stringResource(R.string.show_only_primary_user_apps))
+                        }, onClick = {
+                            viewModel.updateShowOnlyPrimaryUserApps(!viewModel.showOnlyPrimaryUserApps)
+                            showDropdown = false
+                        }, leadingIcon = {
+                            androidx.compose.material3.Checkbox(
+                                checked = viewModel.showOnlyPrimaryUserApps,
+                                onCheckedChange = null
+                            )
+                        })
                         }
                     }
-                    Column {
-                        GroupItem(
-                            group = group,
-                            onToggleExpand = onToggleExpand,
-                        ) {
-                            navigator.navigate(AppProfileScreenDestination(group.primary)) {
-                                launchSingleTop = true
-                            }
+                },
+                scrollBehavior = scrollBehavior
+            )
+        },
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(innerPadding)) {
+            val expandedSearchUids = remember { mutableStateOf(setOf<Int>()) }
+            val isSearching = viewModel.search.text.isNotEmpty()
+
+            ExpressiveLazyList(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                items = visibleGroups,
+            ) { group ->
+                val expanded = isSearching || expandedSearchUids.value.contains(group.uid)
+                val onToggleExpand = {
+                    if (group.apps.size > 1) {
+                        expandedSearchUids.value = if (expandedSearchUids.value.contains(group.uid)) {
+                            expandedSearchUids.value - group.uid
+                        } else {
+                            expandedSearchUids.value + group.uid
                         }
-                        AnimatedVisibility(
-                            visible = expanded && group.apps.size > 1,
-                            enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
-                            exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
-                        ) {
-                            Column {
-                                group.apps.filter { it in viewModel.appList }.forEach { app ->
-                                    SimpleAppItem(app) {
-                                        navigator.navigate(AppProfileScreenDestination(app)) {
-                                            launchSingleTop = true
-                                        }
+                    }
+                }
+                Column {
+                    GroupItem(
+                        group = group,
+                        onToggleExpand = onToggleExpand,
+                    ) {
+                        navigator.navigate(AppProfileScreenDestination(group.primary)) {
+                            launchSingleTop = true
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = expanded && group.apps.size > 1,
+                        enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+                        exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
+                    ) {
+                        Column {
+                            group.apps.filter { it in viewModel.appList }.forEach { app ->
+                                SimpleAppItem(app) {
+                                    navigator.navigate(AppProfileScreenDestination(app)) {
+                                        launchSingleTop = true
                                     }
                                 }
                             }
                         }
                     }
                 }
-                
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .graphicsLayer {
-                            scaleX = scaleFraction()
-                            scaleY = scaleFraction()
-                        }
-                ) {
-                    PullToRefreshDefaults.LoadingIndicator(
-                        state = pullToRefreshState,
-                        isRefreshing = viewModel.isRefreshing
-                    )
-                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        scaleX = scaleFraction()
+                        scaleY = scaleFraction()
+                    }
+            ) {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = pullToRefreshState,
+                    isRefreshing = viewModel.isRefreshing
+                )
             }
         }
     }
