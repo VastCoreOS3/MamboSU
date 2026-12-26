@@ -2,7 +2,6 @@
 
 package me.weishu.kernelsu.ui.screen
 
-import android.content.Context
 import androidx.compose.foundation.layout.Column
 import com.ramcosta.composedestinations.annotation.Destination
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +25,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,10 +37,8 @@ import androidx.compose.ui.res.stringResource
 import me.weishu.kernelsu.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.ramcosta.composedestinations.annotation.RootGraph
 import kotlinx.coroutines.Dispatchers
@@ -56,156 +52,144 @@ import com.topjohnwu.superuser.Shell
 @Composable
 fun QuickShellScreen() {
     val context = LocalContext.current
-    
-    val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    val dpiScale = 1.0f
 
-    val systemDensity = LocalDensity.current
-    val customDensity = remember(systemDensity, dpiScale) {
-        Density(
-            density = systemDensity.density * dpiScale,
-            fontScale = systemDensity.fontScale * dpiScale
-        )
+
+    var cmd by rememberSaveable { mutableStateOf("") }
+    var isRunning by rememberSaveable { mutableStateOf(false) }
+
+    val logs = remember { mutableStateListOf<String>() }
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    fun append(line: String) {
+        logs.add(line)
     }
 
-    CompositionLocalProvider(LocalDensity provides customDensity) {
-        var cmd by rememberSaveable { mutableStateOf("") }
-        var isRunning by rememberSaveable { mutableStateOf(false) }
+    fun runCommand() {
+        val script = cmd.trim()
+        if (script.isEmpty()) return
 
-        val logs = remember { mutableStateListOf<String>() }
-        val scope = rememberCoroutineScope()
-        val listState = rememberLazyListState()
+        isRunning = true
+        append("[start] ---- TIME: ${System.currentTimeMillis()} ----")
 
-        fun append(line: String) {
-            logs.add(line)
-        }
-
-        fun runCommand() {
-            val script = cmd.trim()
-            if (script.isEmpty()) return
-
-            isRunning = true
-            append("[start] ---- TIME: ${System.currentTimeMillis()} ----")
-
-            val stdoutCb = object : CallbackList<String>() {
-                override fun onAddElement(e: String) {
-                    scope.launch(Dispatchers.Main) { append(e) }
-                }
+        val stdoutCb = object : CallbackList<String>() {
+            override fun onAddElement(e: String) {
+                scope.launch(Dispatchers.Main) { append(e) }
             }
-            val stderrCb = object : CallbackList<String>() {
-                override fun onAddElement(e: String) {
-                    scope.launch(Dispatchers.Main) { append("E: $e") }
-                }
-            }
-
-            Shell.cmd(script)
-                .to(stdoutCb, stderrCb)
-                .submit { result ->
-                    scope.launch(Dispatchers.Main) {
-                        append("[exit] code=${result.code}")
-                        isRunning = false
-                    }
-                }
         }
-
-        fun cancelCommand() {
-            scope.launch(Dispatchers.IO) {
-                try {
-                    Shell.getCachedShell()?.close()
-
-                    launch(Dispatchers.Main) {
-                        append("!! [CANCELLED] Process terminated by user !!")
-                        isRunning = false
-                    }
-                } catch (e: Exception) {
-                    launch(Dispatchers.Main) {
-                        append("Error cancelling: ${e.message}")
-                    }
-                }
+        val stderrCb = object : CallbackList<String>() {
+            override fun onAddElement(e: String) {
+                scope.launch(Dispatchers.Main) { append("E: $e") }
             }
         }
 
-        LaunchedEffect(logs.size) {
-            if (logs.isNotEmpty()) listState.animateScrollToItem(logs.lastIndex)
-        }
-
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.quick_shell),
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = { cancelCommand() },
-                            enabled = isRunning
-                        ) {
-                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.quick_shell_stop_command))
-                        }
-                        IconButton(onClick = { logs.clear() }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.quick_shell_clear_logs))
-                        }
-                    }
-                )
-            }
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                TonalCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = stringResource(R.string.quick_shell_commands),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        OutlinedTextField(
-                            value = cmd,
-                            onValueChange = { cmd = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = false,
-                            minLines = 1,
-                            maxLines = 6,
-                            placeholder = { Text(stringResource(R.string.quick_shell_input_command)) },
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { runCommand() },
-                                    enabled = cmd.isNotBlank() && !isRunning
-                                ) {
-                                    Icon(Icons.Outlined.PlayArrow, contentDescription = stringResource(R.string.quick_shell_run))
-                                }
-                            }
-                        )
-
-                    }
+        Shell.cmd(script)
+            .to(stdoutCb, stderrCb)
+            .submit { result ->
+                scope.launch(Dispatchers.Main) {
+                    append("[exit] code=${result.code}")
+                    isRunning = false
                 }
+            }
+    }
 
-                Spacer(Modifier.height(10.dp))
+    fun cancelCommand() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                Shell.getCachedShell()?.close()
 
-                TonalCard(modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(14.dp)
+                launch(Dispatchers.Main) {
+                    append("!! [CANCELLED] Process terminated by user !!")
+                    isRunning = false
+                }
+            } catch (e: Exception) {
+                launch(Dispatchers.Main) {
+                    append("Error cancelling: ${e.message}")
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(logs.size) {
+        if (logs.isNotEmpty()) listState.animateScrollToItem(logs.lastIndex)
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.quick_shell),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                actions = {
+                    IconButton(
+                        onClick = { cancelCommand() },
+                        enabled = isRunning
                     ) {
-                        itemsIndexed(logs) { _, line ->
-                            Text(
-                                text = line,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-                            )
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.quick_shell_stop_command))
+                    }
+                    IconButton(onClick = { logs.clear() }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.quick_shell_clear_logs))
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            TonalCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = stringResource(R.string.quick_shell_commands),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = cmd,
+                        onValueChange = { cmd = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = false,
+                        minLines = 1,
+                        maxLines = 6,
+                        placeholder = { Text(stringResource(R.string.quick_shell_input_command)) },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { runCommand() },
+                                enabled = cmd.isNotBlank() && !isRunning
+                            ) {
+                                Icon(Icons.Outlined.PlayArrow, contentDescription = stringResource(R.string.quick_shell_run))
+                            }
                         }
+                    )
+
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            TonalCard(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(14.dp)
+                ) {
+                    itemsIndexed(logs) { _, line ->
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                        )
                     }
                 }
             }
