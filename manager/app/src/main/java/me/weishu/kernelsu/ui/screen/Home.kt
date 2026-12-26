@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.material.ExperimentalMaterialApi::class, androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package me.weishu.kernelsu.ui.screen
 
 import android.content.Context
@@ -72,9 +72,6 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import me.weishu.kernelsu.ui.util.getHeaderImage
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -90,28 +87,18 @@ import me.weishu.kernelsu.ui.component.RebootListPopup
 import me.weishu.kernelsu.ui.util.getSELinuxStatus
 import me.weishu.kernelsu.ui.util.rootAvailable
 
-
 @Destination<RootGraph>(start = true)
 @Composable
 fun HomeScreen(navigator: DestinationsNavigator) {
     val context = LocalContext.current
-    
+
     val kernelVersion = getKernelVersion()
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val isFloating = remember { prefs.getBoolean("enable_floating_navbar", false) }
-    val dpiScale = 1.0f
-    
+
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     val sysNavBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val floatingPadding = if (isFloating) sysNavBarPadding + 96.dp else 0.dp
-
-    val systemDensity = LocalDensity.current
-    val customDensity = remember(systemDensity, dpiScale) {
-        Density(
-            density = systemDensity.density * dpiScale,
-            fontScale = systemDensity.fontScale * dpiScale
-        )
-    }
 
     val bottomBarScrollDown = LocalBottomBarScrollDown.current
     val scrollState = rememberScrollState()
@@ -122,52 +109,48 @@ fun HomeScreen(navigator: DestinationsNavigator) {
         }
     }
 
-    CompositionLocalProvider(
-        LocalDensity provides customDensity
-    ) {
-        Scaffold(
-            topBar = { TopBar(scrollBehavior = scrollBehavior) },
-            contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(scrollState)
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                val isManager = remember { Natives.isManager }
-                val ksuVersion = remember(isManager) { if (isManager) Natives.version else null }
-                val lkmMode = remember(ksuVersion) {
-                    ksuVersion?.let { if (kernelVersion.isGKI()) Natives.isLkmMode else null }
-                }
-                val requireNewKernel = remember { Natives.managerUAPIVersion > Natives.kernelUAPIVersion }
-                val isRootAvailable = remember { rootAvailable() }
-                StatusCard(
-                    kernelVersion = kernelVersion,
-                    ksuVersion = ksuVersion,
-                    lkmMode = lkmMode
-                )
+    Scaffold(
+        topBar = { TopBar(scrollBehavior = scrollBehavior) },
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .verticalScroll(scrollState)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            val isManager = remember { Natives.isManager }
+            val ksuVersion = remember(isManager) { if (isManager) Natives.version else null }
+            val lkmMode = remember(ksuVersion) {
+                ksuVersion?.let { if (kernelVersion.isGKI()) Natives.isLkmMode else null }
+            }
+            val requireNewKernel = remember { Natives.managerUAPIVersion > Natives.kernelUAPIVersion }
+            val isRootAvailable = remember { rootAvailable() }
+            StatusCard(
+                kernelVersion = kernelVersion,
+                ksuVersion = ksuVersion,
+                lkmMode = lkmMode
+            )
 
 //            if (ksuVersion != null && !Natives.isLkmMode) {
 //                WarningCard(stringResource(id = R.string.home_gki_warning))
 //            }
-                if (isManager && requireNewKernel) {
-                    WarningCard(
-                        stringResource(id = R.string.require_kernel_version).format(
-                            ksuVersion, Natives.MINIMAL_SUPPORTED_KERNEL
-                        )
+            if (isManager && requireNewKernel) {
+                WarningCard(
+                    stringResource(id = R.string.require_kernel_version).format(
+                        ksuVersion, Natives.MINIMAL_SUPPORTED_KERNEL
                     )
-                }
-                if (ksuVersion != null && !isRootAvailable) {
-                    WarningCard(
-                        stringResource(id = R.string.grant_root_failed)
-                    )
-                }
-                InfoCard()
-                Spacer(modifier = Modifier.height(floatingPadding))
+                )
             }
+            if (ksuVersion != null && !isRootAvailable) {
+                WarningCard(
+                    stringResource(id = R.string.grant_root_failed)
+                )
+            }
+            InfoCard()
+            Spacer(modifier = Modifier.height(floatingPadding))
         }
     }
 }
@@ -204,7 +187,7 @@ private fun StatusCard(
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    
+
     val workingMode = when (lkmMode) {
         null -> "Legacy"
         true -> "LKM"
@@ -223,7 +206,7 @@ private fun StatusCard(
     val gradientBrush = remember(cs.surface) { 
         Brush.verticalGradient(listOf(Color.Transparent, cs.surface.copy(alpha = 0.8f))) 
     }
-    
+
     val imageLoader = remember(context) {
         ImageLoader.Builder(context)
             .components {
@@ -357,7 +340,7 @@ fun TonalCard(
 @Composable
 private fun InfoCard() {
     val context = LocalContext.current
-    
+
     val developerOptionsEnabled = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("enable_developer_options", false) }
     val managerVersion = remember { getManagerVersion(context) }
     val myUid = remember { android.os.Process.myUid() }
