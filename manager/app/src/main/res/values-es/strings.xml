@@ -2,13 +2,7 @@
 <resources>
     <string name="home">Inicio</string>
     <string name="home_not_installed">No instalado</string>
-    <string name="home_click_to_install">Haz clic para instalar</string>
     <string name="home_working">Funcionando</string>
-    <string name="home_working_version">Versión: %d</string>
-    <string name="home_superuser_count">Superusuarios: %d</string>
-    <string name="home_module_count">Módulos: %d</string>
-    <string name="home_unsupported">Sin soporte</string>
-    <string name="home_unsupported_reason">KernelSU solo admite kernels GKI por ahora</string>
     <string name="home_kernel">Versión del kernel</string>
     <string name="home_manager_version">Versión del gestor</string>
     <string name="home_fingerprint">Huella del dispositivo</string>
@@ -25,7 +19,6 @@
     <string name="module">Módulo</string>
     <string name="uninstall">Desinstalar</string>
     <string name="module_install">Instalar</string>
-    <string name="install">Instalar</string>
     <string name="reboot">Reiniciar</string>
     <string name="settings">Ajustes</string>
     <string name="reboot_userspace">Reinicio suave</string>
@@ -46,11 +39,6 @@
     <string name="safe_mode">Modo seguro</string>
     <string name="reboot_to_apply">Reinicia para aplicar cambios</string>
     <string name="module_magisk_conflict">¡Los módulos no están disponibles debido a un conflicto con Magisk!</string>
-    <string name="home_learn_kernelsu">Aprende KernelSU</string>
-    <string name="home_learn_kernelsu_url">https://kernelsu.org/guide/what-is-kernelsu.html</string>
-    <string name="home_click_to_learn_kernelsu">Aprende a instalar KernelSU y a utilizar módulos</string>
-    <string name="home_support_title">Apóyanos</string>
-    <string name="home_support_content">KernelSU es, y siempre será, gratuito y de código abierto. Sin embargo, puedes demostrarnos que te importamos haciendo una donación.</string>
     <string name="about_source_code">Ver código fuente en %1$s<br/>Únete a nuestro canal %2$s</string>
     <string name="profile_default">Predeterminado</string>
     <string name="profile_template">Plantilla</string>
@@ -73,7 +61,6 @@
     <string name="module_update">Actualizar</string>
     <string name="module_downloading">Descargando módulo: %s</string>
     <string name="module_start_downloading">Iniciar descarga: %s</string>
-    <string name="new_version_available">La nueva versión %s está disponible, haga clic para actualizar.</string>
     <string name="launch_app">Iniciar</string>
     <string name="force_stop_app">Forzar detención</string>
     <string name="restart_app">Reiniciar</string>
@@ -85,7 +72,6 @@
     <string name="app_profile_template_export_empty">¡No se encuentra la plantilla local para exportar!</string>
     <string name="app_profile_template_id_exist">¡El ID de plantilla ya existe!</string>
     <string name="app_profile_import_from_clipboard">Importar desde el portapapeles</string>
-    <string name="module_changelog_failed">Fallo en la obtención del registro de cambios: %s</string>
     <string name="app_profile_template_name">Nombre</string>
     <string name="app_profile_template_id_invalid">ID de plantilla no válida</string>
     <string name="app_profile_template_sync">Sincronizar plantillas en línea</string>
@@ -104,22 +90,12 @@
     <string name="app_profile_template_view">Ver plantilla</string>
     <string name="save_log">Guardar registros</string>
     <string name="enable_web_debugging">Activar la depuración de WebView</string>
-    <string name="select_file_tip">Se recomienda la imagen de partición %1$s</string>
-    <string name="select_kmi">Selecciona KMI</string>
-    <string name="install_next">Siguiente</string>
-    <string name="direct_install">Instalación directa (Recomendada)</string>
-    <string name="install_inactive_slot_warning">¡Su dispositivo será **FORZADO** a arrancar en la ranura inactiva actual después de un reinicio!\nUtilice esta opción sólo después de que la OTA se haya realizado.\n¿Continuar?</string>
     <string name="settings_uninstall">Desinstalar</string>
     <string name="settings_restore_stock_image">Restaurar imagen de archivo</string>
-    <string name="settings_uninstall_temporary_message">Desinstalar temporalmente KernelSU, restaurar al estado original tras el siguiente reinicio.</string>
-    <string name="selected_lkm">LKM seleccionado: %s</string>
     <string name="flash_failed">Flash falló</string>
     <string name="flash_success">Éxito de Flash</string>
     <string name="grant_root_failed">¡No se ha podido conceder el acceso root!</string>
     <string name="open">Abrir</string>
-    <string name="select_file">Seleccione un archivo</string>
-    <string name="install_inactive_slot">Instalar en ranura inactiva (Después de OTA)</string>
-    <string name="settings_uninstall_temporary">Desinstalar temporalmente</string>
     <string name="settings_uninstall_permanent">Desinstalar permanentemente</string>
     <string name="settings_uninstall_permanent_message">Desinstalar KernelSU (Root y todos los módulos) completa y permanentemente.</string>
     <string name="settings_check_update">Comprobar actualización</string>

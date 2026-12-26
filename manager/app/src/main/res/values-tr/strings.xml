@@ -3,13 +3,7 @@
     <string name="app_name" translatable="false">KernelSU</string>
     <string name="home">Ana Sayfa</string>
     <string name="home_not_installed">Kurulmadı</string>
-    <string name="home_click_to_install">Kurmak için tıklayın</string>
     <string name="home_working">Çalışıyor</string>
-    <string name="home_working_version">Sürüm: %d</string>
-    <string name="home_superuser_count">Süper kullanıcılar: %d</string>
-    <string name="home_module_count">Modüller: %d</string>
-    <string name="home_unsupported">Desteklenmiyor</string>
-    <string name="home_unsupported_reason">KernelSU şimdilik sadece GKI çekirdeklerini destekliyor</string>
     <string name="home_kernel">Çekirdek Versiyonu</string>
     <string name="home_manager_version">Yönetici sürümü</string>
     <string name="home_fingerprint">Parmak izi</string>
@@ -25,7 +19,6 @@
     <string name="module">Modül</string>
     <string name="uninstall">Kaldır</string>
     <string name="module_install">Kur</string>
-    <string name="install">Kur</string>
     <string name="reboot">Cihazı yeniden başlat</string>
     <string name="settings">Ayarlar</string>
     <string name="reboot_userspace">Hızlı yeniden başlat</string>
@@ -46,11 +39,6 @@
     <string name="safe_mode">Güvenli mod</string>
     <string name="reboot_to_apply">Değişikliklerin uygulanması için cihazı yeniden başlat</string>
     <string name="module_magisk_conflict">Magisk ile çakışma nedeniyle modüller kullanılamıyor!</string>
-    <string name="home_learn_kernelsu">KernelSU\'yu öğrenin</string>
-    <string name="home_learn_kernelsu_url">https://kernelsu.org/guide/what-is-kernelsu.html</string>
-    <string name="home_click_to_learn_kernelsu">KernelSU\'nun nasıl kurulacağını ve modüllerin nasıl kullanılacağını öğrenin</string>
-    <string name="home_support_title">Bizi destekleyin</string>
-    <string name="home_support_content">KernelSU ücretsiz ve açık kaynaklı bir yazılımdır ve her zaman öyle kalacaktır. Ancak bağış yaparak bize destek olduğunuzu gösterebilirsiniz</string>
     <string name="about_source_code"><![CDATA[%1$s adresinde kaynak kodunu görüntüleyin.<br/>%2$s kanalımıza katılın.]]></string>
     <string name="profile" translatable="false">Uygulama profili</string>
     <string name="profile_default">Varsayılan</string>
@@ -75,7 +63,6 @@
     <string name="module_update">Güncelle</string>
     <string name="module_downloading">Modül indiriliyor: %s</string>
     <string name="module_start_downloading">İndirme başladı: %s</string>
-    <string name="new_version_available">Yeni sürüm: %s kullanılabilir, güncellemek için tıklayın</string>
     <string name="launch_app">Uygulamayı başlat</string>
     <string name="force_stop_app">Uygulamayı durmaya zorla</string>
     <string name="restart_app">Uygulamayı yeniden başlat</string>
@@ -102,59 +89,37 @@
     <string name="app_profile_template_sync">Çevrimiçi şablonları senkronize et</string>
     <string name="app_profile_template_save_failed">Şablon kaydedilemedi</string>
     <string name="app_profile_template_import_empty">Pano boş!</string>
-    <string name="module_changelog_failed">Değişiklik geçmişi alınamadı: %s</string>
     <string name="settings_check_update">Güncellemeleri denetle</string>
     <string name="settings_check_update_summary">Uygulamayı açarken güncellemeleri otomatik denetle</string>
     <string name="grant_root_failed">Root izni verilemedi!</string>
     <string name="open">Aç</string>
     <string name="enable_web_debugging">Web görünümü hata ayıklamasını etkinleştir</string>
     <string name="enable_web_debugging_summary">Web kullanıcı arayüzünde hata ayıklamak için kullanılabilir, lütfen yalnızca gerektiğinde etkinleştirin</string>
-    <string name="direct_install">Doğrudan kur (Tavsiye edilen)</string>
-    <string name="select_file">Bir dosya seçin</string>
-    <string name="install_inactive_slot">Etkin olmayan yuvaya kur (OTA\'dan sonra)</string>
     <string name="install_inactive_slot_warning">Cihazınız geçerli etkin olmayan yuvaya **ZORLA** yeniden başlatılacaktır!
 \nBu seçeneği yalnızca OTA tamamlandıktan sonra kullanın.
 \nDevam edilsin mi?</string>
-    <string name="install_next">Sonraki</string>
-    <string name="select_kmi">KMI seçin</string>
-    <string name="select_file_tip">%1$s bölüm imajı önerilir</string>
-    <string name="settings_uninstall_temporary">Geçici olarak kaldır</string>
     <string name="settings_uninstall_permanent">Kalıcı olarak kaldır</string>
     <string name="settings_restore_stock_image">Stok imajı geri yükle</string>
-    <string name="settings_uninstall_temporary_message">KernelSU\'yu geçici olarak kaldır, bir sonraki yeniden başlatmadan sonra orijinal durumuna geri yükle</string>
     <string name="settings_uninstall">Kaldır</string>
     <string name="settings_uninstall_permanent_message">KernelSU (Root ve tüm modüller) tamamen ve kalıcı olarak kaldırılıyor</string>
     <string name="settings_restore_stock_image_message">Stok fabrika imajını geri yükler (eğer yedek varsa), genellikle OTA\'dan önce kullanılır; KernelSU\'yu kaldırmanız gerekiyorsa, lütfen \"Kalıcı olarak kaldır\" seçeneğini kullanın</string>
     <string name="flash_success">Flaşlama başarılı</string>
-    <string name="selected_lkm">Seçili LKM: %s</string>
     <string name="flashing">Flaşlanıyor</string>
     <string name="flash_failed">Flaşlama başarısız</string>
     <string name="save_log">Günlükleri Kaydet</string>
     <string name="action">Aksiyon</string>
     <string name="log_saved">Günlükler kaydedildi</string>
-    <string name="confirm">Onayla</string>
     <string name="su_not_allowed">%s için Superuser erişimi verilemedi</string>
     <string name="settings_disable_su_summary">Herhangi bir uygulamanın ⁠su komutu aracılığıyla kök ayrıcalıkları elde etme yeteneğini geçici olarak devre dışı bırakın (mevcut kök işlemleri etkilenmeyecektir)</string>
     <string name="module_install_prompt_with_name">Aşağıdaki modüller yüklenecek: %1$s</string>
     <string name="module_sort_action_first">Sırala (Action önce)</string>
     <string name="module_sort_enabled_first">Sırala (Etkin olanlar önce)</string>
     <string name="settings_disable_su">Su uyumluluğunu devre dışı bırak</string>
-    <string name="jailbreak_mode">Jailbreak modu</string>
-    <string name="home_jailbreak">Jailbreak</string>
-    <string name="jailbreak_timeout">Jailbreak işlemi başarısız olmuş olabilir, lütfen günlükleri kontrol edin</string>
-    <string name="jailbreak_flash_warning">Şu anda **Jailbreak modundasınız**. **Kilitli önyükleyicili** bir cihazda bir bölümü yeniden yazmak, AVB’yi (Android Verified Boot) bozacak ve cihazın **açılmamasına** neden olabilir.\n\nDevam etmeden önce önyükleyicinizin kilidinin açık olduğundan emin olun!</string>
-    <string name="jailbreak_flash_warning_countdown">Devam et (%1$d)</string>
-    <string name="module_shortcut_title">Kısayol oluştur</string>
-    <string name="module_shortcut_name_label">Kısayol adı</string>
-    <string name="module_shortcut_icon_pick">Özel simge seç</string>
     <string name="module_shortcut_not_supported">Başlatıcı, masaüstü kısayollarını desteklemiyor.</string>
     <string name="module_shortcut_created">Masaüstünde kısayol oluşturuldu.</string>
     <string name="module_shortcut_updated">Kısayol güncellendi.</string>
-    <string name="module_shortcut_delete">Kısayolu sil</string>
     <string name="module_shortcut_permission_tip_xiaomi">Lütfen Xiaomi ayarlarından bu uygulama için \"Ana ekran kısayolları\" iznini etkinleştirin.</string>
     <string name="module_shortcut_permission_tip_oppo">Lütfen OPPO ayarlarından bu uygulama için \"Ana ekran kısayolları oluştur\" iznini etkinleştirin.</string>
     <string name="module_shortcut_permission_tip_default">Kısayol oluşturma işlemi başarısız olursa, lütfen sistem ayarlarından bu uygulama için masaüstü kısayolu iznini etkinleştirin.</string>
     <string name="show_only_primary_user_apps">Yalnızca birincil kullanıcı uygulamalarını göster</string>
-    <string name="settings_auto_jailbreak">Otomatik jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Önyükleme sırasında Permissive SELinux algılandığında, ayrıcalıkları yükseltmek için otomatik olarak Magica kullanılır. Bunun için bu uygulamaya otomatik başlatma izni verilmesi gerekir.</string>
 </resources>
